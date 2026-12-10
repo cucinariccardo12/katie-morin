@@ -16,6 +16,7 @@
   --muted: #9f7d87;
   --line: #e8d2d2;
   --accent: #ff6f9c;
+  --page-x: clamp(16px, 3vw, 40px);
   color-scheme: light;
 }
 
@@ -82,6 +83,10 @@ body {
 /* Phones: keep the intro left-aligned but let the lines run wide, so it stays short
    enough to sit above the first painting. */
 @media (max-width: 767px) {
+  :root {
+    --page-x: clamp(28px, 7vw, 36px);
+  }
+
   .intro-commission,
   .intro-blurb {
     max-width: none;

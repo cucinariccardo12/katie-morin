@@ -241,7 +241,7 @@ function CameraRig({ pos }: { pos: PosRef }) {
     if (Math.abs(p.target - p.x) < 0.0005) p.x = p.target;
 
     const aspect = state.size.width / Math.max(1, state.size.height);
-    const z = aspect < 0.85 ? 8.2 : aspect < 1.2 ? 6.6 : 5.0;
+    const z = aspect < 0.85 ? 8.8 : aspect < 1.2 ? 6.6 : 5.0;
     const px = state.pointer.x;
     const py = state.pointer.y;
 

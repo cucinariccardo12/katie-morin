@@ -20,7 +20,7 @@ export default function Gallery() {
       className="relative h-dvh w-full overflow-hidden"
     >
       {/* The intro sits in the empty wall above and to the left of the first painting. */}
-      <div className="gallery-intro pointer-events-none absolute left-[clamp(16px,3vw,40px)] top-[clamp(66px,7vh,88px)] z-20">
+      <div className="gallery-intro pointer-events-none absolute left-[var(--page-x)] top-[clamp(66px,7vh,88px)] z-20">
         <h1 className="max-w-[15ch] font-serif text-[clamp(30px,5vw,56px)] leading-[0.95] tracking-tight">
           Paintings in color <em className="text-[var(--accent)]">and light.</em>
         </h1>
@@ -38,7 +38,7 @@ export default function Gallery() {
           </span>
           <Link
             href="/commission"
-            className="pointer-events-auto inline-flex items-center rounded-full bg-[var(--ink)] px-3 py-1.5 text-[9px] font-medium uppercase tracking-[0.14em] text-[var(--wall)] transition hover:opacity-90 sm:px-3.5 sm:text-[10px]"
+            className="pointer-events-auto inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1.5 text-[9px] font-medium uppercase tracking-[0.14em] text-[#2c1a23] transition hover:opacity-90 sm:px-3.5 sm:text-[10px]"
           >
             Send an inquiry
           </Link>

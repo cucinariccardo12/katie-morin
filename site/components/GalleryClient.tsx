@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { getMode, setMode, useMode, type Mode } from "@/lib/mode";
-import { buildLayout, priceLabel, type Layout, type Pos } from "@/lib/works";
+import { buildLayout, MOBILE_GAP, priceLabel, type Layout, type Pos } from "@/lib/works";
 import Scene from "./Scene";
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -22,7 +22,11 @@ export default function GalleryClient() {
   const router = useRouter();
   const mode = useMode();
   const dark = mode === "dark";
-  const layout = useMemo(() => buildLayout(), []);
+  const layout = useMemo(() => {
+    const narrow =
+      typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+    return buildLayout(narrow ? MOBILE_GAP : undefined);
+  }, []);
   const startMode = useRef<Mode>(getMode());
   const startX = startMode.current === "dark" ? layout.firstLightX : layout.minX;
   const firstMode = useRef(true);
@@ -205,7 +209,7 @@ export default function GalleryClient() {
         ))}
       </ul>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-[clamp(16px,3vw,40px)] pb-9">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-[var(--page-x)] pb-9">
         <div className="flex items-end justify-between gap-8">
           <div className="min-w-0">
             <AnimatePresence mode="wait">

@@ -154,19 +154,21 @@ export type Layout = {
 
 const PANEL_HEIGHT = 2.1;
 const GAP = 0.55;
+/** A tighter gap on phones, so the next piece peeks in at the right edge. */
+export const MOBILE_GAP = 0.18;
 
 /** Hang the works in one row, at a common height, keeping each artwork's aspect ratio. */
-export function buildLayout(): Layout {
+export function buildLayout(gap = GAP): Layout {
   let x = 0;
   const placed: PlacedWork[] = works.map((work, index) => {
     const height = PANEL_HEIGHT;
     const width = (work.w / work.h) * height;
     const piece = { ...work, index, x: x + width / 2, width, height };
-    x += width + GAP;
+    x += width + gap;
     return piece;
   });
 
-  const total = x - GAP;
+  const total = x - gap;
   const shift = total / 2;
   for (const piece of placed) piece.x -= shift;
 
