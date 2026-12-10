@@ -48,6 +48,16 @@ For local previews, copy `.dev.vars.example` to `.dev.vars` and fill it in. `.de
 
 The endpoints validate the fields, limit body/field sizes, strip header newlines, check the request origin, and use a hidden honeypot. For heavier spam, add Cloudflare Turnstile to the forms and verify the token in the Worker.
 
+### If sending fails
+
+- **503 `not_configured`** — `RESEND_API_KEY` is missing from the deployed Worker.
+- **502 `send_failed`** — the Worker reached Resend, but Resend rejected the message. Check **Resend → Logs** for the exact reason. The usual causes are:
+  - `INQUIRY_FROM` uses a domain that is not verified (or the Worker is falling back to `onboarding@resend.dev` and `CONTACT_TO` is not the Resend account owner).
+  - The API key is invalid, revoked, or belongs to a different Resend account.
+  - The API key was pasted with quotes or extra characters.
+
+The Worker now logs Resend’s response body to the Cloudflare logs, so `npx wrangler tail` (or the dashboard’s real-time logs) will show the rejected request.
+
 ## Security
 
 The pages are static: no database, no cookies, no analytics, and no third-party requests at runtime. Fonts are bundled, and the only client storage is the light/dark preference in `localStorage`.
