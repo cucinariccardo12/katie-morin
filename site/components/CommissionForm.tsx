@@ -137,8 +137,8 @@ export default function CommissionForm() {
             <option value="" disabled>
               Select a piece type
             </option>
-            <option value="canvas">Canvas — oil on canvas</option>
-            <option value="light">Light painting — oil on canvas, lit from behind</option>
+            <option value="canvas">Canvas — Flashe paint on canvas</option>
+            <option value="light">Light painting — Flashe paint on canvas, lit from behind</option>
           </select>
         </label>
 

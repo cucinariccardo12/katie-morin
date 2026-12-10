@@ -28,8 +28,8 @@ export default function CommissionPage() {
             delivery city and we’ll work out shipping.
           </p>
           <p className="mt-4 max-w-prose text-[14px] leading-relaxed text-[var(--muted)]">
-            Light works are oil on canvas with a double-layered backing, a diffusion layer and
-            integrated lights, so the finished piece can glow and turn on and off.
+            Light works are Flashe paint on canvas with a double-layered backing, a diffusion layer
+            and integrated lights, so the finished piece can glow and turn on and off.
           </p>
           <Link
             href="/"

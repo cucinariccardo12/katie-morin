@@ -4,6 +4,8 @@ import { priceLabel, works } from "../lib/works";
 type Env = {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
   RESEND_API_KEY?: string;
+  /** Where inquiries are sent. `INQUIRY_TO` is kept as a fallback for older setups. */
+  CONTACT_TO?: string;
   INQUIRY_TO?: string;
   INQUIRY_FROM?: string;
 };
@@ -55,7 +57,7 @@ const sendMail = async (env: Env, mail: Mail): Promise<Response> => {
     return json({ error: "not_configured" }, 503);
   }
 
-  const to = env.INQUIRY_TO?.trim() || site.email;
+  const to = env.CONTACT_TO?.trim() || env.INQUIRY_TO?.trim() || site.email;
   const from = env.INQUIRY_FROM?.trim() || "Katie Morin Website <onboarding@resend.dev>";
 
   let response: Response;

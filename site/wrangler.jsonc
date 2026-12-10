@@ -3,6 +3,10 @@
   "name": "katie-morin",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-09",
+  // Non-secret runtime values. RESEND_API_KEY is a Worker secret, not a variable.
+  "vars": {
+    "CONTACT_TO": "katieemorinn@gmail.com"
+  },
   "assets": {
     "directory": "./out",
     "binding": "ASSETS",

@@ -15,9 +15,9 @@ export type Work = {
   description: string;
 };
 
-const OIL_ON_CANVAS = "Oil on canvas";
+const PAINT_MEDIUM = "Flashe paint on canvas";
 const LIGHT_MEDIUM =
-  "Oil on canvas with a double-layered backing, a diffusion layer and integrated lights, so it can glow and turn on and off.";
+  "Flashe paint on canvas with a double-layered backing, a diffusion layer and integrated lights, so it can glow and turn on and off.";
 
 /** Paintings first, then the light works (the wall's two halves). */
 export const works: Work[] = [
@@ -30,7 +30,7 @@ export const works: Work[] = [
     price: null,
     forSale: false,
     dimensions: "5 × 6 ft",
-    medium: OIL_ON_CANVAS,
+    medium: PAINT_MEDIUM,
     description:
       "Loops and drips of oxblood, tangerine and lilac circle each other across a pale ground, held together by one dark vertical line.",
   },
@@ -43,7 +43,7 @@ export const works: Work[] = [
     price: 6400,
     forSale: true,
     dimensions: "7 × 3 ft",
-    medium: OIL_ON_CANVAS,
+    medium: PAINT_MEDIUM,
     description:
       "Deep cobalt pools and pale blue eddies ripple out from a ringed centre, like water seen from above.",
   },
@@ -56,7 +56,7 @@ export const works: Work[] = [
     price: null,
     forSale: false,
     dimensions: "3 × 4 ft",
-    medium: OIL_ON_CANVAS,
+    medium: PAINT_MEDIUM,
     description:
       "A towering spritz, a blossom tree in full pink and two small figures, painted with a playful sense of scale.",
   },
@@ -69,7 +69,7 @@ export const works: Work[] = [
     price: 4200,
     forSale: true,
     dimensions: "5 × 4 ft",
-    medium: OIL_ON_CANVAS,
+    medium: PAINT_MEDIUM,
     description:
       "Long blue currents drift across a white field, loose and calm, like a tide line on wet sand.",
   },
@@ -82,7 +82,7 @@ export const works: Work[] = [
     price: 5700,
     forSale: true,
     dimensions: "5 × 6 ft",
-    medium: OIL_ON_CANVAS,
+    medium: PAINT_MEDIUM,
     description:
       "Thousands of fine lines in apricot, rose and powder blue swirl into a soft, shimmering field.",
   },

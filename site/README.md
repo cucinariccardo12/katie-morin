@@ -27,16 +27,18 @@ The commission form asks for the piece type (canvas or light painting), width an
 
 1. Create a Resend account and verify `katie-morin.com`.
 2. Create an API key.
-3. Set the secrets:
+3. Store the key as a **secret** (not a plain variable):
 
 ```bash
 npx wrangler secret put RESEND_API_KEY
 ```
 
+If you added `RESEND_API_KEY` under `vars` in the Cloudflare dashboard, move it to **Secrets** instead — plain variables are visible in the dashboard and config.
+
 4. Set the addresses (as Worker variables in the Cloudflare dashboard, or in `.dev.vars` locally):
 
 ```
-INQUIRY_TO=katieemorinn@gmail.com
+CONTACT_TO=katieemorinn@gmail.com
 INQUIRY_FROM=Katie Morin Website <website@katie-morin.com>
 ```
 
