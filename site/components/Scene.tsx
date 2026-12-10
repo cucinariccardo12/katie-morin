@@ -26,7 +26,7 @@ const WALL_DARK = new THREE.Color("#0b0709");
 const PAINTING_LIGHT = new THREE.Color(1, 1, 1);
 const PAINTING_DARK = new THREE.Color(0.08, 0.07, 0.08);
 
-const FRAME_LIGHT = new THREE.Color("#4a2c35");
+const FRAME_LIGHT = new THREE.Color("#38232a");
 const FRAME_DARK = new THREE.Color("#0b0809");
 
 const LIGHT_ON = new THREE.Color(1.25, 1.18, 1.2);
@@ -130,11 +130,16 @@ function PaintingPanel({ piece, dark, onSelect }: PanelProps) {
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}
     >
-      <mesh position={[0, 0, -0.05]}>
-        <boxGeometry args={[piece.width + 0.12, piece.height + 0.12, 0.08]} />
-        <meshStandardMaterial ref={frame} color="#4a2c35" roughness={0.85} metalness={0.05} />
+      <mesh position={[0, 0, -0.045]}>
+        <boxGeometry args={[piece.width + 0.07, piece.height + 0.07, 0.1]} />
+        <meshStandardMaterial ref={frame} color="#38232a" roughness={0.82} metalness={0.04} />
       </mesh>
-      <mesh position={[0, 0, 0.02]}>
+      {/* A dark rabbet line where the canvas meets the frame, so it reads as a real frame. */}
+      <mesh position={[0, 0, 0.008]}>
+        <boxGeometry args={[piece.width + 0.02, piece.height + 0.02, 0.012]} />
+        <meshStandardMaterial color="#1c1114" roughness={0.95} metalness={0} />
+      </mesh>
+      <mesh position={[0, 0, 0.016]}>
         <planeGeometry args={[piece.width, piece.height]} />
         <meshStandardMaterial ref={material} map={map} roughness={0.92} metalness={0} />
       </mesh>
@@ -216,8 +221,8 @@ function LightPanel({ piece, dark, onSelect }: PanelProps) {
           toneMapped={false}
         />
       </mesh>
-      <mesh position={[0, 0, -0.06]}>
-        <boxGeometry args={[piece.width + 0.06, piece.height + 0.06, 0.06]} />
+      <mesh position={[0, 0, -0.045]}>
+        <boxGeometry args={[piece.width + 0.05, piece.height + 0.05, 0.07]} />
         <meshStandardMaterial ref={frame} color="#1a1015" roughness={0.6} />
       </mesh>
       <mesh position={[0, 0, 0.01]}>

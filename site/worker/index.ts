@@ -83,7 +83,10 @@ const sendMail = async (env: Env, mail: Mail): Promise<Response> => {
   }
 
   if (!response.ok) {
-    console.error("Resend rejected the inquiry", response.status);
+    const detail = await response.text().catch(() => "");
+    console.error(
+      `Resend rejected the inquiry (${response.status}) from "${from}": ${detail.slice(0, 1000)}`,
+    );
     return json({ error: "send_failed" }, 502);
   }
 

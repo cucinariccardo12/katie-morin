@@ -35,19 +35,6 @@ export const works: Work[] = [
       "Loops and drips of oxblood, tangerine and lilac circle each other across a pale ground, held together by one dark vertical line.",
   },
   {
-    slug: "pools",
-    title: "Pools",
-    kind: "painting",
-    w: 775,
-    h: 385,
-    price: 6400,
-    forSale: true,
-    dimensions: "7 × 3 ft",
-    medium: PAINT_MEDIUM,
-    description:
-      "Deep cobalt pools and pale blue eddies ripple out from a ringed centre, like water seen from above.",
-  },
-  {
     slug: "spritz",
     title: "Spritz",
     kind: "painting",
@@ -85,6 +72,19 @@ export const works: Work[] = [
     medium: PAINT_MEDIUM,
     description:
       "Thousands of fine lines in apricot, rose and powder blue swirl into a soft, shimmering field.",
+  },
+  {
+    slug: "pools",
+    title: "Pools",
+    kind: "painting",
+    w: 775,
+    h: 385,
+    price: 6400,
+    forSale: true,
+    dimensions: "7 × 3 ft",
+    medium: PAINT_MEDIUM,
+    description:
+      "Deep cobalt pools and pale blue eddies ripple out from a ringed centre, like water seen from above.",
   },
   {
     slug: "glow-i",

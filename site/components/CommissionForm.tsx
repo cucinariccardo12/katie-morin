@@ -174,6 +174,11 @@ export default function CommissionForm() {
         </div>
       </div>
 
+      <p className="text-[12px] leading-relaxed text-[var(--muted)]">
+        Each piece is priced to order based on size and detail — roughly{" "}
+        <span className="whitespace-nowrap">$800–$6,400</span>.
+      </p>
+
       <label className="grid gap-2 text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]">
         Delivery / pickup location
         <input

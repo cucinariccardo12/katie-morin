@@ -24,6 +24,10 @@ export default function CommissionPage() {
             between. She’ll reply by email with ideas, timing and a quote.
           </p>
           <p className="mt-4 max-w-prose text-[14px] leading-relaxed text-[var(--muted)]">
+            Each piece is priced to order based on size and detail. As a rough guide, commissions
+            range from about $800 to $6,400.
+          </p>
+          <p className="mt-4 max-w-prose text-[14px] leading-relaxed text-[var(--muted)]">
             Pickup or hand delivery is available in New York City. For other locations, include the
             delivery city and we’ll work out shipping.
           </p>

@@ -24,16 +24,6 @@ export default function Gallery() {
         <h1 className="max-w-[15ch] font-serif text-[clamp(30px,5vw,56px)] leading-[0.95] tracking-tight">
           Paintings in color <em className="text-[var(--accent)]">and light.</em>
         </h1>
-        <p className="intro-commission mt-2 max-w-[34ch] text-[11px] leading-relaxed text-[var(--ink)]/75 sm:mt-3 sm:text-[13px]">
-          Want to commission a custom piece?{" "}
-          <Link
-            href="/commission"
-            className="pointer-events-auto underline decoration-[var(--line)] underline-offset-4 transition hover:text-[var(--ink)]"
-          >
-            Send an inquiry
-          </Link>
-          .
-        </p>
         <p className="intro-blurb mt-2 max-w-[34ch] text-[12px] leading-relaxed text-[var(--ink)]/75 sm:mt-4 sm:text-[15px]">
           Katie Morin paints in saturated color and light.
           <span className="hidden sm:inline">
@@ -42,6 +32,17 @@ export default function Gallery() {
             occasional figure.
           </span>
         </p>
+        <div className="intro-commission mt-2 flex flex-wrap items-center gap-x-2 gap-y-2 sm:mt-4">
+          <span className="text-[11px] leading-relaxed text-[var(--ink)]/75 sm:text-[13px]">
+            Want to commission a custom piece?
+          </span>
+          <Link
+            href="/commission"
+            className="pointer-events-auto inline-flex items-center rounded-full bg-[var(--ink)] px-3 py-1.5 text-[9px] font-medium uppercase tracking-[0.14em] text-[var(--wall)] transition hover:opacity-90 sm:px-3.5 sm:text-[10px]"
+          >
+            Send an inquiry
+          </Link>
+        </div>
         <p className="intro-contact mt-2 text-[9px] uppercase tracking-[0.2em] text-[var(--muted)] sm:mt-4 sm:text-[10px] sm:tracking-[0.22em]">
           <a
             href={`mailto:${site.email}`}
