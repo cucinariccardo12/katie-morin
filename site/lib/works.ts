@@ -160,6 +160,8 @@ export type Pos = {
   target: number;
   /** Set when the wall itself flipped the lights, so the mode effect does not jump. */
   auto: boolean;
+  /** True while a switch-driven walk is in progress, so the doorway does not flip the lights back. */
+  gliding: boolean;
   /** Ignore a work click just after a drag. */
   suppressUntil: number;
 };

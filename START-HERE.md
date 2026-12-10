@@ -1,3 +1,6 @@
+> **Note:** this guide is for the original Supabase-backed site, which is now kept in `sam-site/`.
+> The current site in `site/` is a new static Next.js + React Three Fiber build — see `site/README.md`.
+
 # Katie Morin Art: how to put the site online
 
 This folder contains everything the site needs.

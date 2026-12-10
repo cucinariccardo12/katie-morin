@@ -23,7 +23,7 @@ export default function GalleryClient() {
   const startMode = useRef<Mode>(getMode());
   const startX = startMode.current === "dark" ? layout.firstLightX : layout.minX;
 
-  const pos = useRef<Pos>({ x: startX, target: startX, auto: false, suppressUntil: 0 });
+  const pos = useRef<Pos>({ x: startX, target: startX, auto: false, gliding: false, suppressUntil: 0 });
   const [active, setActive] = useState(() => nearestIndex(layout, startX));
   const [interacted, setInteracted] = useState(false);
   const progressRef = useRef<HTMLSpanElement>(null);
@@ -39,6 +39,7 @@ export default function GalleryClient() {
       return;
     }
     p.target = mode === "dark" ? layout.firstLightX : layout.minX;
+    p.gliding = true;
   }, [mode, layout]);
 
   // Scroll, drag and keyboard input move the camera target.
@@ -128,7 +129,9 @@ export default function GalleryClient() {
       }
 
       // Walking past the last painting turns the room's lights off; walking back turns them on.
-      if (!p.auto) {
+      // A switch-driven walk is exempt, so turning the lights on in the dark half doesn't flip back.
+      if (p.gliding && Math.abs(p.x - p.target) < 0.05) p.gliding = false;
+      if (!p.auto && !p.gliding) {
         if (!darkRef.current && p.x > layout.door + 0.35) {
           p.auto = true;
           setMode("dark");
