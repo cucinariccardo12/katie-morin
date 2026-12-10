@@ -18,10 +18,21 @@ export default function Gallery() {
       aria-label="The gallery wall. Scroll, drag or use the arrow keys to walk along it."
       className="relative h-dvh w-full overflow-hidden"
     >
-      {/* A quiet line above the paintings: the tagline, contact and how to open a work. */}
-      <div className="gallery-info pointer-events-none absolute inset-x-0 top-[clamp(74px,11vh,112px)] z-20 px-[clamp(16px,3vw,40px)] text-center">
-        <p className="kicker">{site.tagline}</p>
-        <p className="mt-1.5 text-[10px] uppercase tracking-[0.22em] text-[var(--muted)]">
+      {/* The intro sits in the empty wall above and to the left of the first painting. */}
+      <div className="gallery-intro pointer-events-none absolute left-[clamp(16px,3vw,40px)] top-[clamp(66px,7vh,88px)] z-20">
+        <p className="kicker">about</p>
+        <h1 className="mt-3 max-w-[15ch] font-serif text-[clamp(30px,5vw,56px)] leading-[0.95] tracking-tight">
+          Paintings in color <em className="text-[var(--accent)]">and light.</em>
+        </h1>
+        <p className="intro-blurb mt-3 max-w-[34ch] text-[12px] leading-relaxed text-[var(--ink)]/75 sm:mt-4 sm:text-[15px]">
+          Katie Morin paints in saturated color and light.
+          <span className="hidden sm:inline">
+            {" "}
+            Her work moves between glowing gradient panels, flowing abstract fields and the
+            occasional figure.
+          </span>
+        </p>
+        <p className="intro-contact mt-3 text-[9px] uppercase tracking-[0.2em] text-[var(--muted)] sm:mt-4 sm:text-[10px] sm:tracking-[0.22em]">
           <a
             href={`mailto:${site.email}`}
             className="pointer-events-auto transition hover:text-[var(--ink)]"

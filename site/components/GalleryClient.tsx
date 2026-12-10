@@ -25,6 +25,7 @@ export default function GalleryClient() {
   const layout = useMemo(() => buildLayout(), []);
   const startMode = useRef<Mode>(getMode());
   const startX = startMode.current === "dark" ? layout.firstLightX : layout.minX;
+  const firstMode = useRef(true);
 
   const pos = useRef<Pos>({ x: startX, target: startX, auto: false, gliding: false, suppressUntil: 0 });
   const [active, setActive] = useState(() => nearestIndex(layout, startX));
@@ -48,6 +49,8 @@ export default function GalleryClient() {
     }
     p.target = mode === "dark" ? layout.firstLightX : layout.minX;
     p.gliding = true;
+    if (firstMode.current) firstMode.current = false;
+    else setInteracted(true);
   }, [mode, layout]);
 
   // Scroll, drag and keyboard input move the camera target.
@@ -78,7 +81,9 @@ export default function GalleryClient() {
       if (drag.moved > 4) {
         // Set this immediately: R3F's click event fires before the window pointerup listener.
         p.suppressUntil = performance.now() + 250;
-        p.target = clamp(drag.startTarget - dx * 0.006, layout.minX, layout.maxX);
+        // Touch drags need to cover more wall: there is no scrollbar and each swipe is short.
+        const sensitivity = e.pointerType === "touch" ? 0.015 : 0.006;
+        p.target = clamp(drag.startTarget - dx * sensitivity, layout.minX, layout.maxX);
         setInteracted(true);
       }
     };
@@ -123,13 +128,23 @@ export default function GalleryClient() {
   // Keep the overlay and the lights in sync with the camera, and flip the lights at the doorway.
   useEffect(() => {
     const p = pos.current;
+    const intro = document.querySelector<HTMLElement>(".gallery-intro");
     let raf = 0;
     let lastIndex = -1;
+    let introHidden = false;
 
     const tick = () => {
       const t = layout.maxX > layout.minX ? (p.x - layout.minX) / (layout.maxX - layout.minX) : 1;
       if (progressRef.current) {
         progressRef.current.style.transform = `scaleX(${Math.max(0.01, Math.min(1, t)).toFixed(4)})`;
+      }
+
+      // The intro is a first-page note. Once the visitor starts walking, fade it away so it
+      // never sits on top of a painting, then bring it back at the first work.
+      const hidden = interacted && (introHidden ? p.x > layout.minX + 0.2 : p.x > layout.minX + 0.35);
+      if (intro && hidden !== introHidden) {
+        introHidden = hidden;
+        intro.classList.toggle("is-dismissed", hidden);
       }
 
       const index = nearestIndex(layout, p.x);
@@ -156,7 +171,7 @@ export default function GalleryClient() {
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [layout]);
+  }, [interacted, layout]);
 
   const selectWork = (slug: string) => {
     if (performance.now() < pos.current.suppressUntil) return;

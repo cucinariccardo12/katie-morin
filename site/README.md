@@ -78,12 +78,11 @@ app/
   works/[slug]/       one statically generated page per work
   globals.css         the two rooms (light/dark), form fields, utilities
 components/
-  Gallery.tsx         client-only entry (the 3D scene needs the browser)
+  Gallery.tsx         the intro note + client-only entry (the 3D scene needs the browser)
   GalleryClient.tsx   scroll/drag/keyboard input, overlay, doorway light flip
   Scene.tsx           the 3D wall: panels, frames, glow, camera, click-to-open
-  Header.tsx          name, Info button, light switch
+  Header.tsx          name and light switch
   LightSwitch.tsx     the switch + L shortcut
-  InfoModal.tsx       about/contact overlay
   InquiryForm.tsx     the form on each work page
   Reveal.tsx          small fade-up wrapper
 lib/

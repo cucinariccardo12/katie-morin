@@ -58,9 +58,42 @@ body {
   );
 }
 
-/* On very short landscape screens the wall sits high; drop the line rather than cover it. */
+/* The intro is a narrow column in landscape (so it clears the first painting) and a wide
+   block in portrait (where the wall sits lower and leaves room above it). */
+.gallery-intro {
+  max-width: min(420px, 24vw);
+  transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s linear;
+}
+
+/* Faded out once the visitor walks the wall, so it never covers a painting. */
+.gallery-intro.is-dismissed {
+  opacity: 0;
+  transform: translateY(-8px);
+  visibility: hidden;
+  transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s linear 0.4s;
+}
+
+@media (orientation: portrait) {
+  .gallery-intro {
+    max-width: min(34rem, 84vw);
+  }
+}
+
+/* On short screens there is no room above the paintings: trim to the essentials. */
+@media (max-height: 720px) and (orientation: portrait) {
+  .intro-contact {
+    display: none;
+  }
+}
+
+@media (max-height: 640px) and (orientation: portrait) {
+  .intro-blurb {
+    display: none;
+  }
+}
+
 @media (max-height: 560px) {
-  .gallery-info {
+  .gallery-intro {
     display: none;
   }
 }
