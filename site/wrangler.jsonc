@@ -1,9 +1,17 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "katie-morin-art",
+  "name": "katie-morin",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-09",
   "assets": {
     "directory": "./out",
+    "binding": "ASSETS",
     "not_found_handling": "404-page"
-  }
+  },
+  // Cloudflare creates the DNS records + certificate for these automatically,
+  // as long as katie-morin.com is an active zone in this account.
+  "routes": [
+    { "pattern": "katie-morin.com", "custom_domain": true },
+    { "pattern": "www.katie-morin.com", "custom_domain": true }
+  ]
 }

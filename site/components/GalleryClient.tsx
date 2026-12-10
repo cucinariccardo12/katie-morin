@@ -2,6 +2,8 @@
 
 import { Canvas } from "@react-three/fiber";
 import { AnimatePresence, motion } from "framer-motion";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { getMode, setMode, useMode, type Mode } from "@/lib/mode";
 import { buildLayout, priceLabel, type Layout, type Pos } from "@/lib/works";
@@ -17,6 +19,7 @@ function nearestIndex(layout: Layout, x: number) {
 }
 
 export default function GalleryClient() {
+  const router = useRouter();
   const mode = useMode();
   const dark = mode === "dark";
   const layout = useMemo(() => buildLayout(), []);
@@ -29,6 +32,11 @@ export default function GalleryClient() {
   const progressRef = useRef<HTMLSpanElement>(null);
   const darkRef = useRef(dark);
   darkRef.current = dark;
+
+  // Warm the work pages while the visitor walks the wall, so opening one is instant.
+  useEffect(() => {
+    for (const piece of layout.placed) router.prefetch(`/works/${piece.slug}`);
+  }, [layout, router]);
 
   // A manual light change walks to the start of that half of the wall. If the wall itself flipped
   // the lights while walking through the doorway, leave the camera where it is.
@@ -68,6 +76,8 @@ export default function GalleryClient() {
       const dx = e.clientX - drag.startX;
       drag.moved = Math.max(drag.moved, Math.abs(dx));
       if (drag.moved > 4) {
+        // Set this immediately: R3F's click event fires before the window pointerup listener.
+        p.suppressUntil = performance.now() + 250;
         p.target = clamp(drag.startTarget - dx * 0.006, layout.minX, layout.maxX);
         setInteracted(true);
       }
@@ -148,10 +158,9 @@ export default function GalleryClient() {
     return () => cancelAnimationFrame(raf);
   }, [layout]);
 
-  const selectWork = (x: number) => {
+  const selectWork = (slug: string) => {
     if (performance.now() < pos.current.suppressUntil) return;
-    pos.current.target = x;
-    setInteracted(true);
+    router.push(`/works/${slug}`);
   };
 
   const current = layout.placed[active] ?? layout.placed[0];
@@ -173,8 +182,10 @@ export default function GalleryClient() {
       <ul className="sr-only">
         {layout.placed.map((piece) => (
           <li key={piece.slug}>
-            {piece.title} — {piece.kind === "light" ? "light work" : "painting"},{" "}
-            {priceLabel(piece.price)}
+            <Link href={`/works/${piece.slug}`}>
+              {piece.title} — {piece.kind === "light" ? "light work" : "painting"},{" "}
+              {priceLabel(piece)}
+            </Link>
           </li>
         ))}
       </ul>
@@ -195,7 +206,7 @@ export default function GalleryClient() {
                   {current.title}
                 </h2>
                 <p className="mt-2 text-[12px] tracking-wide text-[var(--muted)]">
-                  {priceLabel(current.price)}
+                  {priceLabel(current)}
                 </p>
               </motion.div>
             </AnimatePresence>

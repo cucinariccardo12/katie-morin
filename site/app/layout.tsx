@@ -8,6 +8,7 @@ import { modeScript } from "@/lib/mode";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://katie-morin.com"),
   title: `${site.name} — Art`,
   description: site.tagline,
 };

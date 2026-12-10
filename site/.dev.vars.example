@@ -1,0 +1,7 @@
+# Copy to `.dev.vars` for `npm run preview` (wrangler dev). Never commit `.dev.vars`.
+RESEND_API_KEY=
+# Where inquiries are sent:
+INQUIRY_TO=katieemorinn@gmail.com
+# Must be a sender on a domain verified in Resend. `onboarding@resend.dev` only
+# works for testing and only sends to your own Resend account email.
+INQUIRY_FROM=Katie Morin Website <onboarding@resend.dev>

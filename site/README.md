@@ -2,37 +2,72 @@
 
 A one-screen, scrollable gallery wall built with **Next.js 16**, **React Three Fiber** and **Framer Motion**.
 
-The wall is one continuous row of paintings, then a breath, then the light works. Walk along it by scrolling, dragging or using the arrow keys. Flick the light switch (or press **L**) and the room goes dark: the paintings fade, and the light works switch on and glow.
+The wall is one continuous row of paintings, then a breath, then the light works. Walk along it by scrolling, dragging or using the arrow keys. Flick the light switch (or press **L**) and the room goes dark: the paintings fade, and the light works switch on and glow. Click any work to open its page and send an inquiry.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev
+npm run dev      # http://localhost:3000
 ```
 
-Open http://localhost:3000.
+The inquiry form needs the Cloudflare Worker endpoint, so use `npm run preview` to test the form locally:
 
 ```bash
-npm run build   # static build → out/
-npm run preview # serve the build locally in the Workers runtime
-npm run deploy  # build + deploy to Cloudflare Workers
+npm run build    # static pages → out/
+npm run preview  # build + serve pages and /api/inquiry in the Workers runtime
+npm run deploy   # build + deploy to Cloudflare Workers
 ```
 
-No environment variables or database are needed — all content is in the repo.
+## The inquiry form
+
+Each work has a page at `/works/<slug>` with a short form. The form posts to `/api/inquiry`, a small Worker in `worker/index.ts` that sends the message through [Resend](https://resend.com).
+
+1. Create a Resend account and verify `katie-morin.com`.
+2. Create an API key.
+3. Set the secrets:
+
+```bash
+npx wrangler secret put RESEND_API_KEY
+```
+
+4. Set the addresses (as Worker variables in the Cloudflare dashboard, or in `.dev.vars` locally):
+
+```
+INQUIRY_TO=katieemorinn@gmail.com
+INQUIRY_FROM=Katie Morin Website <website@katie-morin.com>
+```
+
+For local previews, copy `.dev.vars.example` to `.dev.vars` and fill it in. `.dev.vars` is gitignored.
+
+`INQUIRY_FROM` must use a domain verified in Resend. `onboarding@resend.dev` only works for testing and only sends to your own Resend account email. If `RESEND_API_KEY` is missing, the form falls back to a `mailto:` link so the address is still usable.
+
+The endpoint validates the fields, limits body/field sizes, strips header newlines, checks the request origin, and uses a hidden honeypot. For heavier spam, add Cloudflare Turnstile to the form and verify its token in the Worker.
+
+## Security
+
+The pages are static: no database, no cookies, no analytics, and no third-party requests at runtime. Fonts are bundled, and the only client storage is the light/dark preference in `localStorage`.
+
+The only server-side code is `POST /api/inquiry`, which holds the Resend key as a Worker secret and never exposes it to the browser. It does not read or store submissions beyond forwarding the email.
+
+`public/_headers` adds security headers (CSP, HSTS, `nosniff`, frame denial, referrer and permissions policies) on Cloudflare. Content changes require a new build, so there is no upload or admin surface.
 
 ## Deploying to Cloudflare
 
-This is a fully static site, so it uses **Workers Static Assets** (no OpenNext adapter needed):
+The site uses **Workers Static Assets** plus one small Worker endpoint (no OpenNext adapter needed):
 
 1. Log in once: `npx wrangler login` (or set `CLOUDFLARE_API_TOKEN` in CI).
 2. `npm run deploy` — runs `next build` and then `wrangler deploy`.
 
-`wrangler.jsonc` points at `./out`, so the Worker only serves files. For Workers Builds, set the build command to `npm run build` and the deploy command to `npx wrangler deploy`.
+`wrangler.jsonc` serves `./out` as assets and runs `worker/index.ts` for `/api/inquiry`. For Workers Builds, set the build command to `npm run build` and the deploy command to `npx wrangler deploy`.
+
+### Custom domain
+`wrangler.jsonc` already declares `katie-morin.com` and `www.katie-morin.com` as custom domains, so `npm run deploy` attaches them automatically (Cloudflare creates the DNS records and certificate). The zone must be active on the same Cloudflare account.
+
+You can also do it in the dashboard: **Workers & Pages → katie-morin → Settings → Domains & Routes → Add → Custom domain**, then enter `katie-morin.com`. If you don't want `www` serving a duplicate copy, attach only the apex domain and add a Redirect Rule from `www.katie-morin.com/*` to `https://katie-morin.com/$1`.
 
 ### Cloudflare Pages alternative
-If you prefer Pages: build command `npm run build`, output directory `out`, then
-`npx wrangler pages deploy out --project-name katie-morin-art`.
+The Worker endpoint would need to become a Pages Function. The simplest path is to stay on Workers.
 
 ## How it's put together
 
@@ -40,19 +75,24 @@ If you prefer Pages: build command `npm run build`, output directory `out`, then
 app/
   layout.tsx          fonts, header, early light-mode script
   page.tsx            renders the gallery
-  globals.css         the two rooms (light/dark) + small utilities
+  works/[slug]/       one statically generated page per work
+  globals.css         the two rooms (light/dark), form fields, utilities
 components/
   Gallery.tsx         client-only entry (the 3D scene needs the browser)
   GalleryClient.tsx   scroll/drag/keyboard input, overlay, doorway light flip
-  Scene.tsx           the 3D wall: panels, frames, glow, camera
+  Scene.tsx           the 3D wall: panels, frames, glow, camera, click-to-open
   Header.tsx          name, Info button, light switch
   LightSwitch.tsx     the switch + L shortcut
   InfoModal.tsx       about/contact overlay
+  InquiryForm.tsx     the form on each work page
+  Reveal.tsx          small fade-up wrapper
 lib/
-  works.ts            the 9 works + wall layout maths
+  works.ts            the 8 works, prices, availability + wall layout maths
   mode.ts             lights on/off state (persisted, shared by header & scene)
-  site.ts             name, tagline, about text, contact
-public/works/         the 27 images from the original site
+  site.ts             name, tagline, about text, contact email
+worker/
+  index.ts            POST /api/inquiry → Resend; serves assets otherwise
+public/works/         artwork images
 ```
 
 ### The images
@@ -61,10 +101,7 @@ public/works/         the 27 images from the original site
 - Everything is in `public/works/`, so URLs look like `/works/orbit-art.jpg`.
 
 ### Changing the works
-Edit `lib/works.ts`. `kind` must be `"painting"` or `"light"`; the wall places all paintings first, then all light works. `w`/`h` are the artwork's pixel dimensions (they set the panel's shape). Add the matching images to `public/works/`.
-
-## Deploying
-The site is fully static and needs no server-side env. It deploys to Cloudflare Workers Static Assets out of the box (`npm run deploy`), and can also go on Pages, Vercel or any static host.
+Edit `lib/works.ts`. `kind` must be `"painting"` or `"light"`; the wall places all paintings first, then all light works. `w`/`h` are the artwork's pixel dimensions (they set the panel's shape). `price` is a number or `null`; `forSale: false` shows **Not for sale** and keeps the inquiry form. Add or replace matching images in `public/works/`.
 
 ## The old site
 The previous Supabase-backed site is preserved in `../sam-site/`.

@@ -8,6 +8,7 @@ export type Work = {
   w: number;
   h: number;
   price: number | null;
+  forSale: boolean;
   description: string;
 };
 
@@ -19,7 +20,8 @@ export const works: Work[] = [
     kind: "painting",
     w: 1058,
     h: 1208,
-    price: 4500,
+    price: null,
+    forSale: false,
     description:
       "Loops and drips of oxblood, tangerine and lilac circle each other across a pale ground, held together by one dark vertical line.",
   },
@@ -29,7 +31,8 @@ export const works: Work[] = [
     kind: "painting",
     w: 775,
     h: 385,
-    price: 4700,
+    price: 6400,
+    forSale: true,
     description:
       "Deep cobalt pools and pale blue eddies ripple out from a ringed centre, like water seen from above.",
   },
@@ -39,7 +42,8 @@ export const works: Work[] = [
     kind: "painting",
     w: 943,
     h: 1137,
-    price: 3900,
+    price: null,
+    forSale: false,
     description:
       "A towering spritz, a blossom tree in full pink and two small figures, painted with a playful sense of scale.",
   },
@@ -49,7 +53,8 @@ export const works: Work[] = [
     kind: "painting",
     w: 667,
     h: 484,
-    price: 3500,
+    price: 4200,
+    forSale: true,
     description:
       "Long blue currents drift across a white field, loose and calm, like a tide line on wet sand.",
   },
@@ -59,35 +64,29 @@ export const works: Work[] = [
     kind: "painting",
     w: 1008,
     h: 1127,
-    price: 2600,
+    price: 5700,
+    forSale: true,
     description:
       "Thousands of fine lines in apricot, rose and powder blue swirl into a soft, shimmering field.",
   },
   {
-    slug: "glow-iv",
-    title: "Glow IV",
+    slug: "glow-iii",
+    title: "Glow III",
     kind: "light",
     w: 446,
     h: 1137,
     price: 3400,
+    forSale: true,
     description: "Ribbons of neon pink and dusty blue move through a tall panel, lit from behind.",
   },
   {
     slug: "glow-ii",
     title: "Glow II",
     kind: "light",
-    w: 722,
-    h: 308,
-    price: 2000,
-    description: "A long horizontal panel of molten yellow fading to hot pink and plum, lit from behind.",
-  },
-  {
-    slug: "glow-iii",
-    title: "Glow III",
-    kind: "light",
     w: 417,
     h: 1130,
     price: 3900,
+    forSale: true,
     description: "A tall column of warm yellow inside a soft ember-red edge, lit from behind.",
   },
   {
@@ -97,11 +96,19 @@ export const works: Work[] = [
     w: 322,
     h: 753,
     price: 4500,
+    forSale: true,
     description: "A tall panel that burns from a golden core to magenta and violet at its edges, lit from behind.",
   },
 ];
 
-export const priceLabel = (p: number | null) => (p ? `$${p.toLocaleString("en-US")}` : "Enquire");
+export function getWork(slug: string): Work | undefined {
+  return works.find((work) => work.slug === slug);
+}
+
+export function priceLabel(work: Pick<Work, "price" | "forSale">): string {
+  if (!work.forSale) return "Not for sale";
+  return work.price ? `$${work.price.toLocaleString("en-US")}` : "Enquire";
+}
 
 export type PlacedWork = Work & {
   index: number;

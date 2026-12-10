@@ -2,7 +2,7 @@
 
 import { useTexture } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import type { Layout, PlacedWork, Pos } from "@/lib/works";
 
@@ -12,7 +12,12 @@ type SceneProps = {
   layout: Layout;
   pos: PosRef;
   dark: boolean;
-  onSelect: (x: number) => void;
+  onSelect: (slug: string) => void;
+};
+
+const setGalleryCursor = (cursor: string) => {
+  const gallery = document.querySelector<HTMLElement>(".gallery");
+  if (gallery) gallery.style.cursor = cursor;
 };
 
 const WALL_LIGHT = new THREE.Color("#f6e9e6");
@@ -28,6 +33,8 @@ const LIGHT_ON = new THREE.Color(1.25, 1.18, 1.2);
 const LIGHT_OFF = new THREE.Color(0.6, 0.58, 0.6);
 
 export default function Scene({ layout, pos, dark, onSelect }: SceneProps) {
+  useEffect(() => () => setGalleryCursor(""), []);
+
   return (
     <>
       <Lights dark={dark} />
@@ -81,7 +88,7 @@ function Wall({ dark }: { dark: boolean }) {
 type PanelProps = {
   piece: PlacedWork;
   dark: boolean;
-  onSelect: (x: number) => void;
+  onSelect: (slug: string) => void;
 };
 
 function PaintingPanel({ piece, dark, onSelect }: PanelProps) {
@@ -103,11 +110,26 @@ function PaintingPanel({ piece, dark, onSelect }: PanelProps) {
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    onSelect(piece.x);
+    onSelect(piece.slug);
+  };
+
+  const onPointerOver = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    setGalleryCursor("pointer");
+  };
+
+  const onPointerOut = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    setGalleryCursor("");
   };
 
   return (
-    <group position={[piece.x, 0, 0]} onClick={onClick}>
+    <group
+      position={[piece.x, 0, 0]}
+      onClick={onClick}
+      onPointerOver={onPointerOver}
+      onPointerOut={onPointerOut}
+    >
       <mesh position={[0, 0, -0.05]}>
         <boxGeometry args={[piece.width + 0.12, piece.height + 0.12, 0.08]} />
         <meshStandardMaterial ref={frame} color="#4a2c35" roughness={0.85} metalness={0.05} />
@@ -150,11 +172,26 @@ function LightPanel({ piece, dark, onSelect }: PanelProps) {
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    onSelect(piece.x);
+    onSelect(piece.slug);
+  };
+
+  const onPointerOver = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    setGalleryCursor("pointer");
+  };
+
+  const onPointerOut = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    setGalleryCursor("");
   };
 
   return (
-    <group position={[piece.x, 0, 0]} onClick={onClick}>
+    <group
+      position={[piece.x, 0, 0]}
+      onClick={onClick}
+      onPointerOver={onPointerOver}
+      onPointerOut={onPointerOut}
+    >
       <mesh position={[0, 0, -0.55]}>
         <planeGeometry args={[piece.width * 5, piece.height * 3.4]} />
         <meshBasicMaterial

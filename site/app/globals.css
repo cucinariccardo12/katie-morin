@@ -30,7 +30,7 @@ html[data-mode="dark"] {
 
 html,
 body {
-  height: 100%;
+  min-height: 100%;
 }
 
 html {
@@ -42,12 +42,27 @@ html {
 
 body {
   font-family: var(--font-sans);
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 ::selection {
   background: var(--accent);
   color: #fff;
+}
+
+.site-header {
+  background: linear-gradient(
+    to bottom,
+    var(--wall) 18%,
+    color-mix(in oklab, var(--wall), transparent 100%)
+  );
+}
+
+/* On very short landscape screens the wall sits high; drop the line rather than cover it. */
+@media (max-height: 560px) {
+  .gallery-info {
+    display: none;
+  }
 }
 
 .gallery {
@@ -85,4 +100,58 @@ body {
 .pill:hover {
   border-color: var(--accent);
   transform: translateY(-1px);
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--wall), var(--ink) 3%);
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.field::placeholder {
+  color: color-mix(in oklab, var(--muted), transparent 20%);
+}
+
+.field:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent), transparent 80%);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--wall);
+  padding: 13px 22px;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.button:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.button:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--accent), transparent 55%);
+  outline-offset: 3px;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.5;
+  transform: none;
 }
