@@ -91,6 +91,23 @@ body {
   .intro-blurb {
     max-width: none;
   }
+
+  /* On phones the whole intro stays put as the visitor walks the wall — there is room above
+     the art, so nothing needs to fade. */
+  .gallery-intro.is-dismissed {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    transition: none;
+  }
+
+  /* A soft wall-colored halo keeps the title legible where it overlaps a work. */
+  .gallery-intro.is-dismissed h1 {
+    text-shadow:
+      0 0 2px var(--wall),
+      0 1px 14px var(--wall),
+      0 0 22px color-mix(in oklab, var(--wall), transparent 20%);
+  }
 }
 
 /* On short screens there is no room above the paintings: trim to the essentials. */

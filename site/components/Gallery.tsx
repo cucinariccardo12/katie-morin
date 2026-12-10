@@ -25,11 +25,11 @@ export default function Gallery() {
           Paintings in color <em className="text-[var(--accent)]">and light.</em>
         </h1>
         <p className="intro-blurb mt-2 max-w-[34ch] text-[12px] leading-relaxed text-[var(--ink)]/75 sm:mt-4 sm:text-[15px]">
-          Katie Morin paints in saturated color and light.
+          Katie Morin paints with Flashe paint on canvas.
           <span className="hidden sm:inline">
             {" "}
-            Her work moves between glowing gradient panels, flowing abstract fields and the
-            occasional figure.
+            Her unique double-layered paintings light up and glow, moving between saturated
+            abstract fields and the occasional figure.
           </span>
         </p>
         <div className="intro-commission mt-2 flex flex-wrap items-center gap-x-2 gap-y-2 sm:mt-4">
