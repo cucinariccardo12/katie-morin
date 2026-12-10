@@ -2,7 +2,7 @@
 
 A one-screen, scrollable gallery wall built with **Next.js 16**, **React Three Fiber** and **Framer Motion**.
 
-The wall is one continuous row of paintings, then a breath, then the light works. Walk along it by scrolling, dragging or using the arrow keys. Flick the light switch (or press **L**) and the room goes dark: the paintings fade, and the light works switch on and glow. Click any work to open its page and send an inquiry.
+The wall is one continuous row of paintings, then a breath, then the light works. Walk along it by scrolling, dragging or using the arrow keys. Flick the light switch (or press **L**) and the room goes dark: the paintings fade, and the light works switch on and glow. Click any work to open its page and send an inquiry, or use **Send an inquiry** in the intro to commission a custom piece.
 
 ## Run it
 
@@ -11,17 +11,19 @@ npm install
 npm run dev      # http://localhost:3000
 ```
 
-The inquiry form needs the Cloudflare Worker endpoint, so use `npm run preview` to test the form locally:
+The forms need the Cloudflare Worker endpoints, so use `npm run preview` to test them locally:
 
 ```bash
 npm run build    # static pages → out/
-npm run preview  # build + serve pages and /api/inquiry in the Workers runtime
+npm run preview  # build + serve pages, /api/inquiry and /api/commission in the Workers runtime
 npm run deploy   # build + deploy to Cloudflare Workers
 ```
 
-## The inquiry form
+## The inquiry forms
 
-Each work has a page at `/works/<slug>` with a short form. The form posts to `/api/inquiry`, a small Worker in `worker/index.ts` that sends the message through [Resend](https://resend.com).
+Each work has a page at `/works/<slug>` with a short form, and `/commission` has a form for custom pieces. Both post to a small Worker in `worker/index.ts` that sends the message through [Resend](https://resend.com): `/api/inquiry` for a specific work and `/api/commission` for a commission.
+
+The commission form asks for the piece type (canvas or light painting), width and height in feet, delivery or pickup location, and a rough idea of the style. Pickup and hand delivery are available in New York City.
 
 1. Create a Resend account and verify `katie-morin.com`.
 2. Create an API key.
@@ -40,15 +42,15 @@ INQUIRY_FROM=Katie Morin Website <website@katie-morin.com>
 
 For local previews, copy `.dev.vars.example` to `.dev.vars` and fill it in. `.dev.vars` is gitignored.
 
-`INQUIRY_FROM` must use a domain verified in Resend. `onboarding@resend.dev` only works for testing and only sends to your own Resend account email. If `RESEND_API_KEY` is missing, the form falls back to a `mailto:` link so the address is still usable.
+`INQUIRY_FROM` must use a domain verified in Resend. `onboarding@resend.dev` only works for testing and only sends to your own Resend account email. If `RESEND_API_KEY` is missing, both forms fall back to a `mailto:` link so the address is still usable.
 
-The endpoint validates the fields, limits body/field sizes, strips header newlines, checks the request origin, and uses a hidden honeypot. For heavier spam, add Cloudflare Turnstile to the form and verify its token in the Worker.
+The endpoints validate the fields, limit body/field sizes, strip header newlines, check the request origin, and use a hidden honeypot. For heavier spam, add Cloudflare Turnstile to the forms and verify the token in the Worker.
 
 ## Security
 
 The pages are static: no database, no cookies, no analytics, and no third-party requests at runtime. Fonts are bundled, and the only client storage is the light/dark preference in `localStorage`.
 
-The only server-side code is `POST /api/inquiry`, which holds the Resend key as a Worker secret and never exposes it to the browser. It does not read or store submissions beyond forwarding the email.
+The only server-side code is `POST /api/inquiry` and `POST /api/commission`, which hold the Resend key as a Worker secret and never expose it to the browser. They do not read or store submissions beyond forwarding the email.
 
 `public/_headers` adds security headers (CSP, HSTS, `nosniff`, frame denial, referrer and permissions policies) on Cloudflare. Content changes require a new build, so there is no upload or admin surface.
 
@@ -59,7 +61,7 @@ The site uses **Workers Static Assets** plus one small Worker endpoint (no OpenN
 1. Log in once: `npx wrangler login` (or set `CLOUDFLARE_API_TOKEN` in CI).
 2. `npm run deploy` — runs `next build` and then `wrangler deploy`.
 
-`wrangler.jsonc` serves `./out` as assets and runs `worker/index.ts` for `/api/inquiry`. For Workers Builds, set the build command to `npm run build` and the deploy command to `npx wrangler deploy`.
+`wrangler.jsonc` serves `./out` as assets and runs `worker/index.ts` for `/api/inquiry` and `/api/commission`. For Workers Builds, set the build command to `npm run build` and the deploy command to `npx wrangler deploy`.
 
 ### Custom domain
 `wrangler.jsonc` already declares `katie-morin.com` and `www.katie-morin.com` as custom domains, so `npm run deploy` attaches them automatically (Cloudflare creates the DNS records and certificate). The zone must be active on the same Cloudflare account.
@@ -76,6 +78,7 @@ app/
   layout.tsx          fonts, header, early light-mode script
   page.tsx            renders the gallery
   works/[slug]/       one statically generated page per work
+  commission/         the custom-piece inquiry page
   globals.css         the two rooms (light/dark), form fields, utilities
 components/
   Gallery.tsx         the intro note + client-only entry (the 3D scene needs the browser)
@@ -84,13 +87,14 @@ components/
   Header.tsx          name and light switch
   LightSwitch.tsx     the switch + L shortcut
   InquiryForm.tsx     the form on each work page
+  CommissionForm.tsx  the custom-piece form
   Reveal.tsx          small fade-up wrapper
 lib/
   works.ts            the 8 works, prices, availability + wall layout maths
   mode.ts             lights on/off state (persisted, shared by header & scene)
   site.ts             name, tagline, about text, contact email
 worker/
-  index.ts            POST /api/inquiry → Resend; serves assets otherwise
+  index.ts            POST /api/inquiry and /api/commission → Resend; serves assets otherwise
 public/works/         artwork images
 ```
 
@@ -100,7 +104,7 @@ public/works/         artwork images
 - Everything is in `public/works/`, so URLs look like `/works/orbit-art.jpg`.
 
 ### Changing the works
-Edit `lib/works.ts`. `kind` must be `"painting"` or `"light"`; the wall places all paintings first, then all light works. `w`/`h` are the artwork's pixel dimensions (they set the panel's shape). `price` is a number or `null`; `forSale: false` shows **Not for sale** and keeps the inquiry form. Add or replace matching images in `public/works/`.
+Edit `lib/works.ts`. `kind` must be `"painting"` or `"light"`; the wall places all paintings first, then all light works. `w`/`h` are the artwork crop's pixel dimensions (they set the panel's shape). `dimensions` is the physical size in feet, and `medium` is shown on the work page. `price` is a number or `null`; `forSale: false` shows **Not for sale** and keeps the inquiry form. Add or replace matching images in `public/works/`.
 
 ## The old site
 The previous Supabase-backed site is preserved in `../sam-site/`.

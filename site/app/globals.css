@@ -80,21 +80,42 @@ body {
 }
 
 /* On short screens there is no room above the paintings: trim to the essentials. */
-@media (max-height: 720px) and (orientation: portrait) {
+@media (max-height: 900px) and (orientation: portrait) {
   .intro-contact {
     display: none;
   }
 }
 
-@media (max-height: 640px) and (orientation: portrait) {
+@media (max-height: 740px) and (orientation: portrait) {
   .intro-blurb {
     display: none;
   }
 }
 
-@media (max-height: 560px) {
+@media (max-height: 620px) {
   .gallery-intro {
     display: none;
+  }
+}
+
+/* Phones: centre the intro and let its lines run wider, so it stays short enough to sit
+   above the first painting. */
+@media (max-width: 767px) {
+  .gallery-intro {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    max-width: 88vw;
+    text-align: center;
+  }
+
+  .gallery-intro h1 {
+    margin-inline: auto;
+  }
+
+  .intro-commission,
+  .intro-blurb {
+    max-width: none;
   }
 }
 

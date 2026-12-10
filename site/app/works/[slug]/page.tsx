@@ -68,6 +68,21 @@ export default async function WorkPage({ params }: { params: Promise<Params> }) 
             {work.description}
           </p>
 
+          <dl className="mt-5 space-y-1.5 text-[13px] leading-relaxed">
+            <div className="flex flex-wrap gap-x-2">
+              <dt className="text-[10px] uppercase tracking-[0.18em] text-[var(--muted)]">
+                Dimensions
+              </dt>
+              <dd className="text-[var(--ink)]/75">{work.dimensions}</dd>
+            </div>
+            <div className="flex flex-wrap gap-x-2">
+              <dt className="text-[10px] uppercase tracking-[0.18em] text-[var(--muted)]">
+                Medium
+              </dt>
+              <dd className="text-[var(--ink)]/75">{work.medium}</dd>
+            </div>
+          </dl>
+
           <div className="mt-8 border-t border-[var(--line)] pt-8">
             <p className="kicker">inquire</p>
             <h2 className="mt-2 font-serif text-[clamp(26px,3vw,38px)] leading-none">

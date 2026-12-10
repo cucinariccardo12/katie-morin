@@ -82,7 +82,7 @@ export default function GalleryClient() {
         // Set this immediately: R3F's click event fires before the window pointerup listener.
         p.suppressUntil = performance.now() + 250;
         // Touch drags need to cover more wall: there is no scrollbar and each swipe is short.
-        const sensitivity = e.pointerType === "touch" ? 0.015 : 0.006;
+        const sensitivity = e.pointerType === "touch" ? 0.022 : 0.006;
         p.target = clamp(drag.startTarget - dx * sensitivity, layout.minX, layout.maxX);
         setInteracted(true);
       }
@@ -221,7 +221,7 @@ export default function GalleryClient() {
                   {current.title}
                 </h2>
                 <p className="mt-2 text-[12px] tracking-wide text-[var(--muted)]">
-                  {priceLabel(current)}
+                  {priceLabel(current)} · {current.dimensions}
                 </p>
               </motion.div>
             </AnimatePresence>
