@@ -195,7 +195,7 @@ export default function CommissionForm() {
       </label>
 
       <label className="grid gap-2 text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]">
-        Rough idea of style
+        Describe your design
         <textarea
           name="style"
           required
