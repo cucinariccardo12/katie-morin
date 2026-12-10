@@ -1,64 +1,53 @@
 "use client";
 
+import { motion, useReducedMotion } from "framer-motion";
 import { useEffect } from "react";
 import { toggleMode, useMode } from "@/lib/mode";
 
-/** A short mechanical click, made on the spot (no audio file). */
-function click(on: boolean) {
-  try {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new AC();
-    const len = Math.floor(ctx.sampleRate * 0.05);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 6);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const f = ctx.createBiquadFilter();
-    f.type = "bandpass";
-    f.frequency.value = on ? 2400 : 1700;
-    const g = ctx.createGain();
-    g.gain.value = 0.35;
-    src.connect(f).connect(g).connect(ctx.destination);
-    src.start();
-    src.onended = () => ctx.close();
-  } catch {}
-}
-
-/** A wall plate with a rocker. `size="wall"` is the one in the room; the small one sits in the header. */
-export default function LightSwitch({ size = "small" }: { size?: "small" | "wall" }) {
+export default function LightSwitch() {
   const mode = useMode();
+  const reduce = useReducedMotion();
   const on = mode === "light";
 
   useEffect(() => {
-    if (size !== "small") return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== "l" || e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target as HTMLElement;
-      if (t.closest("input, textarea, [contenteditable]")) return;
-      click(!getModeIsLight());
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable]")) return;
+      if (document.querySelector("[data-modal-open]")) return;
       toggleMode();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [size]);
+  }, []);
 
   return (
     <button
       type="button"
-      onClick={() => { click(!on); toggleMode(); }}
-      className={`switch switch-${size}`}
+      onClick={toggleMode}
       aria-pressed={!on}
       aria-label={on ? "Turn the lights off to see the light works" : "Turn the lights on to see the paintings"}
       title={on ? "Lights off (L)" : "Lights on (L)"}
+      className="group inline-flex items-center gap-3"
     >
-      <span className="plate" data-on={on ? "1" : "0"}>
-        <span className="track"><span className="knob" /></span>
+      <span className="hidden text-[10px] uppercase tracking-[0.22em] text-[var(--muted)] sm:block">
+        lights {on ? "on" : "off"}
+      </span>
+      <span
+        className={`relative h-7 w-12 rounded-full border transition-colors duration-500 ${
+          on
+            ? "border-[#ee8aa8] bg-gradient-to-br from-[#ffc9d7] to-[#f59ab4]"
+            : "border-white/20 bg-[#2a1720] shadow-[0_0_18px_-2px_rgba(255,111,156,0.6)]"
+        }`}
+      >
+        <motion.span
+          className={`absolute left-1 top-1 h-5 w-5 rounded-full ${
+            on ? "bg-white shadow" : "bg-[#ff6f9c] shadow-[0_0_10px_2px_rgba(255,111,156,0.7)]"
+          }`}
+          animate={{ x: on ? 0 : 20 }}
+          transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 32 }}
+        />
       </span>
     </button>
   );
-}
-
-function getModeIsLight() {
-  return document.documentElement.dataset.mode !== "dark";
 }
