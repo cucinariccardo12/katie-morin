@@ -2,7 +2,7 @@
 
 A one-screen, scrollable gallery wall built with **Next.js 16**, **React Three Fiber** and **Framer Motion**.
 
-The wall opens on the three glow works in the dark, lighting up one after another, then continues into the paintings. It repeats endlessly in both directions, so scrolling past either end loops back around. Walk along it by scrolling, dragging or using the arrow keys. Flick the light switch (or press **L**) and the room goes dark: the paintings fade, and the light works switch on and glow. Click any work to open its page and send an inquiry, or use **Send an inquiry** in the intro to commission a custom piece.
+The wall opens on the three glow works in the dark, lighting up one after another. Walk into the paintings and the room lights come up: each work catches with two quick flashes and a bloom before settling, one after another along the wall. The row repeats endlessly in both directions, so scrolling past either end loops back around; the last painting (Pools) fades out at the seam so the opening only shows the glow works. Walk along it by scrolling, dragging or using the arrow keys. Flick the light switch (or press **L**) and the room goes dark: the paintings fade, and the light works switch on and glow. Click any work to open its page and send an inquiry, or use **Send an inquiry** in the intro to commission a custom piece.
 
 ## Run it
 
@@ -95,7 +95,7 @@ app/
 components/
   Gallery.tsx         the intro note + client-only entry (the 3D scene needs the browser)
   GalleryClient.tsx   scroll/drag/keyboard input, overlay, loop + glow/painting light flip
-  Scene.tsx           the looping 3D wall: panels, frames, glow ignition, camera, click-to-open
+  Scene.tsx           the looping 3D wall: panels, frames, glow + painting ignition, camera, click-to-open
   Header.tsx          name and light switch
   LightSwitch.tsx     the switch + L shortcut
   InquiryForm.tsx     the form on each work page

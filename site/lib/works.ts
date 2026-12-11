@@ -203,10 +203,15 @@ export function buildLayout(gap = GAP): Layout {
 
   const firstPainting = placed.findIndex((p) => p.kind === "painting");
   const lastGlow = placed[firstPainting - 1];
-  const glowX = (placed[0].x - placed[0].width / 2 + lastGlow.x + lastGlow.width / 2) / 2;
-  const dawn = (lastGlow.x + placed[firstPainting].x) / 2;
-  // The seam: the midpoint between the last painting and the next copy of Glow I.
-  const dusk = (maxX + (minX + period)) / 2;
+  const first = placed[0];
+  const last = placed[placed.length - 1];
+  const glowX = (first.x - first.width / 2 + lastGlow.x + lastGlow.width / 2) / 2;
+  // Doorways sit in the gaps between works, not under the works themselves.
+  const dawn =
+    (lastGlow.x + lastGlow.width / 2 + placed[firstPainting].x - placed[firstPainting].width / 2) /
+    2;
+  // The seam: the midpoint of the gap between the last painting and the next copy of Glow I.
+  const dusk = (last.x + last.width / 2 + (first.x + period - first.width / 2)) / 2;
 
   return {
     placed,
@@ -243,6 +248,21 @@ export function loopDelta(
   const d = (to - from) % layout.period;
   const wrapped = d < 0 ? d + layout.period : d;
   return wrapped > layout.period / 2 ? wrapped - layout.period : wrapped;
+}
+
+/**
+ * The last work (Pools) sits right where the loop folds back into the glow room. Fade it out as
+ * the camera crosses the seam so only the glows are on screen at the opening; walking back left
+ * through the seam brings it in again.
+ */
+export function lastPieceOpacity(phase: number, layout: Layout): number {
+  const dawnPhase = layout.dawn - layout.minX;
+  const duskPhase = layout.dusk - layout.minX;
+  if (phase < dawnPhase) return 0;
+  if (phase <= duskPhase) return 1;
+  const span = Math.max(0.001, layout.period - duskPhase);
+  const t = Math.min(1, Math.max(0, (phase - duskPhase) / span));
+  return 1 - t * t * (3 - 2 * t);
 }
 
 /** Point on the wall the camera is walking to. */
