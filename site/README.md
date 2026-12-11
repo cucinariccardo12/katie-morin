@@ -116,7 +116,7 @@ public/works/         artwork images
 - Everything is in `public/works/`, so URLs look like `/works/orbit-art.jpg`.
 
 ### Changing the works
-Edit `lib/works.ts`. `kind` must be `"painting"` or `"light"`; the wall opens with the light works (Glow I–III, in array order), then places the paintings. `w`/`h` are the artwork crop's pixel dimensions (they set the panel's shape). `heightIn`/`widthIn` are the physical size in inches (height × width), and `medium` is shown on the work page. `price` is a number or `null`; `forSale: false` shows **Not for sale** and keeps the inquiry form. Add or replace matching images in `public/works/`.
+Edit `lib/works.ts`. `kind` must be `"painting"` or `"light"`; the wall opens with the light works (Golden Hour, Lava and GTA VI, in array order), then places the paintings. `w`/`h` are the artwork crop's pixel dimensions (they set the panel's shape). `heightIn`/`widthIn` are the physical size in inches (height × width), and `medium` is shown on the work page. `price` is a number or `null`; `forSale: false` shows **Not for sale** and keeps the inquiry form. Add or replace matching images in `public/works/`.
 
 ## The old site
 The previous Supabase-backed site is preserved in `../sam-site/`.

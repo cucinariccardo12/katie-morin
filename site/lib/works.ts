@@ -22,12 +22,12 @@ const LIGHT_MEDIUM =
 
 /**
  * The glow works open the wall, then the paintings follow (the wall's two halves).
- * The list repeats endlessly, so the last painting wraps back around to Glow I.
+ * The list repeats endlessly, so the last painting wraps back around to Golden Hour.
  */
 export const works: Work[] = [
   {
     slug: "glow-i",
-    title: "Glow I",
+    title: "Golden Hour",
     kind: "light",
     w: 417,
     h: 1130,
@@ -40,7 +40,7 @@ export const works: Work[] = [
   },
   {
     slug: "glow-ii",
-    title: "Glow II",
+    title: "Lava",
     kind: "light",
     w: 446,
     h: 1137,
@@ -53,7 +53,7 @@ export const works: Work[] = [
   },
   {
     slug: "glow-iii",
-    title: "Glow III",
+    title: "GTA VI",
     kind: "light",
     w: 322,
     h: 753,
@@ -213,7 +213,7 @@ export function buildLayout(gap = GAP, glowGap = GLOW_GAP): Layout {
   const dawn =
     (lastGlow.x + lastGlow.width / 2 + placed[firstPainting].x - placed[firstPainting].width / 2) /
     2;
-  // The seam: the midpoint of the gap between the last painting and the next copy of Glow I.
+  // The seam: the midpoint of the gap between the last painting and the next copy of Golden Hour.
   const dusk = (last.x + last.width / 2 + (first.x + period - first.width / 2)) / 2;
 
   return {
@@ -237,7 +237,7 @@ export function wrapX(x: number, layout: Pick<Layout, "minX" | "period">): numbe
   return layout.minX + (d < 0 ? d + layout.period : d);
 }
 
-/** How far around the loop a position is, measured from the opening (Glow I). */
+/** How far around the loop a position is, measured from the opening (Golden Hour). */
 export function loopPhase(x: number, layout: Pick<Layout, "minX" | "period">): number {
   return wrapX(x, layout) - layout.minX;
 }
