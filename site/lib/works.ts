@@ -15,9 +15,9 @@ export type Work = {
   description: string;
 };
 
-const PAINT_MEDIUM = "Flashe paint on canvas";
+const PAINT_MEDIUM = "Canvas";
 const LIGHT_MEDIUM =
-  "Flashe paint on canvas with a double-layered backing, a diffusion layer and integrated lights, so it can glow and turn on and off.";
+  "Canvas with a double-layered backing, a diffusion layer and integrated lights, so it can glow and turn on and off.";
 
 /** Paintings first, then the light works (the wall's two halves). */
 export const works: Work[] = [

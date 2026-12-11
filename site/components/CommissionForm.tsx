@@ -4,14 +4,17 @@ import { useState, type FormEvent } from "react";
 import { site } from "@/lib/site";
 
 type Status = "idle" | "sending" | "success" | "error";
-type FormError = "not_configured" | "send_failed" | null;
+type FormError = "not_configured" | "send_failed" | "file_too_large" | "invalid_file" | null;
 
-const typeLabel = (type: string) =>
-  type === "light" ? "Light painting" : "Canvas painting";
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+
+const typeLabel = (type: string) => (type === "light" ? "Light Painting" : "Classic");
 
 const buildMailto = (data: FormData) => {
   const width = String(data.get("width") ?? "").trim();
   const height = String(data.get("height") ?? "").trim();
+  const file = data.get("image");
+  const hasImage = file instanceof File && file.size > 0;
   const lines = [
     "I'd like to commission a custom piece.",
     "",
@@ -19,9 +22,13 @@ const buildMailto = (data: FormData) => {
     `Dimensions: ${width} × ${height} ft`,
     `Delivery / pickup: ${String(data.get("location") ?? "").trim()}`,
     "",
-    "Style / idea:",
+    "Design:",
     String(data.get("style") ?? "").trim(),
   ];
+
+  if (hasImage) {
+    lines.push("", "(I have a reference image to share.)");
+  }
 
   return `mailto:${site.email}?subject=${encodeURIComponent(
     "Custom commission inquiry",
@@ -41,30 +48,57 @@ export default function CommissionForm() {
 
     const form = event.currentTarget;
     const data = new FormData(form);
+    const file = data.get("image");
+
+    if (file instanceof File && file.size > 0) {
+      if (!file.type.startsWith("image/")) {
+        setError("invalid_file");
+        setStatus("error");
+        return;
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        setError("file_too_large");
+        setStatus("error");
+        return;
+      }
+    }
+
     setMailto(buildMailto(data));
     setStatus("sending");
     setError(null);
 
+    const payload = new FormData();
+    for (const key of [
+      "name",
+      "email",
+      "type",
+      "width",
+      "height",
+      "location",
+      "style",
+      "website",
+    ]) {
+      payload.append(key, String(data.get(key) ?? ""));
+    }
+    if (file instanceof File && file.size > 0) payload.append("image", file);
+
     try {
       const response = await fetch("/api/commission", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: String(data.get("name") ?? "").trim(),
-          email: String(data.get("email") ?? "").trim(),
-          type: String(data.get("type") ?? ""),
-          width: Number(data.get("width")),
-          height: Number(data.get("height")),
-          location: String(data.get("location") ?? "").trim(),
-          style: String(data.get("style") ?? "").trim(),
-          website: String(data.get("website") ?? ""),
-        }),
+        body: payload,
       });
 
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      const code = body?.error;
 
       if (!response.ok) {
-        setError(body?.error === "not_configured" ? "not_configured" : "send_failed");
+        setError(
+          code === "not_configured" || code === "file_too_large" || code === "invalid_file"
+            ? code
+            : code === "too_large"
+              ? "file_too_large"
+              : "send_failed",
+        );
         setStatus("error");
         return;
       }
@@ -137,8 +171,8 @@ export default function CommissionForm() {
             <option value="" disabled>
               Select a piece type
             </option>
-            <option value="canvas">Canvas — Flashe paint on canvas</option>
-            <option value="light">Light painting — Flashe paint on canvas, lit from behind</option>
+            <option value="classic">Classic</option>
+            <option value="light">Light Painting</option>
           </select>
         </label>
 
@@ -180,7 +214,7 @@ export default function CommissionForm() {
       </p>
 
       <label className="grid gap-2 text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]">
-        Delivery / pickup location
+        Shipping / pickup location
         <input
           name="location"
           required
@@ -190,7 +224,7 @@ export default function CommissionForm() {
           className="field"
         />
         <span className="text-[11px] normal-case tracking-normal text-[var(--muted)]">
-          Pickup or hand delivery is available in New York City.
+          Used to estimate shipping. Pickup or hand delivery is available in New York City.
         </span>
       </label>
 
@@ -206,6 +240,19 @@ export default function CommissionForm() {
         />
       </label>
 
+      <label className="grid gap-2 text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]">
+        Reference image (optional)
+        <input
+          type="file"
+          name="image"
+          accept="image/*"
+          className="field py-2 file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[var(--ink)] file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-[var(--wall)] hover:file:opacity-90"
+        />
+        <span className="text-[11px] normal-case tracking-normal text-[var(--muted)]">
+          A photo, sketch or reference you like. JPG, PNG or WebP up to 8 MB.
+        </span>
+      </label>
+
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={status === "sending"} className="button">
           {status === "sending" ? "Sending…" : "Send commission inquiry"}
@@ -215,7 +262,11 @@ export default function CommissionForm() {
             <>
               {error === "not_configured"
                 ? "The form isn’t connected yet. Please email "
-                : "Something went wrong. Please email "}
+                : error === "file_too_large"
+                  ? "That image is over 8 MB. Please choose a smaller file, or email "
+                  : error === "invalid_file"
+                    ? "That file type isn’t supported. Please use a JPG, PNG or WebP, or email "
+                    : "Something went wrong. Please email "}
               <a
                 href={mailto}
                 className="underline decoration-[var(--line)] underline-offset-4 hover:text-[var(--ink)]"

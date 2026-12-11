@@ -21,9 +21,9 @@ npm run deploy   # build + deploy to Cloudflare Workers
 
 ## The inquiry forms
 
-Each work has a page at `/works/<slug>` with a short form, and `/commission` has a form for custom pieces. Both post to a small Worker in `worker/index.ts` that sends the message through [Resend](https://resend.com): `/api/inquiry` for a specific work and `/api/commission` for a commission.
+Each work has a page at `/works/<slug>` with a short form, and `/commission` has a form for custom pieces. Both post to a small Worker in `worker/index.ts` that sends the message through [Resend](https://resend.com): `/api/inquiry` for a specific work and `/api/commission` for a commission. The commission endpoint accepts `multipart/form-data` so the form can attach an optional reference image.
 
-The commission form asks for the piece type (canvas or light painting), width and height in feet, delivery or pickup location, and a rough idea of the style. Pickup and hand delivery are available in New York City.
+The commission form asks for the piece type (Classic or Light Painting), width and height in feet, a shipping or pickup location, and a description of the design. You can also attach an optional reference image (JPG, PNG, WebP, GIF, AVIF or HEIC, up to 8 MB) and it is delivered with the email. Pickup and hand delivery are available in New York City.
 
 1. Create a Resend account and verify `katie-morin.com`.
 2. Create an API key.

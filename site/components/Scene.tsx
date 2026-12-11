@@ -93,7 +93,7 @@ type PanelProps = {
 
 function PaintingPanel({ piece, dark, onSelect }: PanelProps) {
   const map = useTexture(`/works/${piece.slug}-art.jpg`);
-  const material = useRef<THREE.MeshStandardMaterial>(null);
+  const material = useRef<THREE.MeshBasicMaterial>(null);
   const frame = useRef<THREE.MeshStandardMaterial>(null);
 
   useLayoutEffect(() => {
@@ -141,7 +141,7 @@ function PaintingPanel({ piece, dark, onSelect }: PanelProps) {
       </mesh>
       <mesh position={[0, 0, 0.016]}>
         <planeGeometry args={[piece.width, piece.height]} />
-        <meshStandardMaterial ref={material} map={map} roughness={0.92} metalness={0} />
+        <meshBasicMaterial ref={material} map={map} toneMapped={false} />
       </mesh>
     </group>
   );

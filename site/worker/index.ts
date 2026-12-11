@@ -10,13 +10,25 @@ type Env = {
   INQUIRY_FROM?: string;
 };
 
-const MAX_BODY_BYTES = 20_000;
+const MAX_JSON_BYTES = 20_000;
+const MAX_FORM_BYTES = 10 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 const MAX_NAME = 100;
 const MAX_EMAIL = 200;
 const MAX_MESSAGE = 5_000;
 const MAX_LOCATION = 200;
 const MAX_STYLE = 2_000;
 const MAX_DIMENSION_FT = 30;
+
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+  "image/heic",
+  "image/heif",
+]);
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(data), {
@@ -44,11 +56,35 @@ const escapeHtml = (value: string) =>
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
+/** Convert an uploaded image to the base64 string Resend expects for attachments. */
+const toBase64 = (buffer: ArrayBuffer): string => {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+};
+
+const safeFilename = (name: string, fallback: string) => {
+  const base = name.split(/[\\/]/).pop() ?? "";
+  const cleaned = base.replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(-80);
+  return cleaned || fallback;
+};
+
+type Attachment = {
+  filename: string;
+  /** Base64-encoded file contents. */
+  content: string;
+};
+
 type Mail = {
   replyTo: string;
   subject: string;
   text: string;
   html: string;
+  attachments?: Attachment[];
 };
 
 const sendMail = async (env: Env, mail: Mail): Promise<Response> => {
@@ -75,6 +111,7 @@ const sendMail = async (env: Env, mail: Mail): Promise<Response> => {
         subject: mail.subject,
         text: mail.text,
         html: mail.html,
+        ...(mail.attachments?.length ? { attachments: mail.attachments } : {}),
       }),
     });
   } catch (error) {
@@ -138,12 +175,14 @@ const handleInquiry = (body: Record<string, unknown>, url: URL, env: Env): Promi
 
 const handleCommission = (
   body: Record<string, unknown>,
+  attachment: Attachment | null,
   url: URL,
   env: Env,
 ): Promise<Response> => {
   const name = clean(body.name, MAX_NAME);
   const email = clean(body.email, MAX_EMAIL);
-  const type = body.type === "light" ? "light" : body.type === "canvas" ? "canvas" : "";
+  const type =
+    body.type === "light" ? "light" : body.type === "classic" || body.type === "canvas" ? "classic" : "";
   const width = Number(body.width);
   const height = Number(body.height);
   const location = clean(body.location, MAX_LOCATION);
@@ -168,25 +207,30 @@ const handleCommission = (
     return Promise.resolve(json({ error: "invalid_dimensions" }, 400));
   }
 
-  const typeLabel = type === "light" ? "Light painting" : "Canvas";
+  const typeLabel = type === "light" ? "Light Painting" : "Classic";
   const dimensions = `${width} × ${height} ft`;
   const page = `${url.origin}/commission`;
   const subject = oneLine(`New commission inquiry: ${typeLabel} — ${dimensions}`);
 
-  const text = [
+  const lines = [
     `New commission inquiry from ${site.name}`,
     "",
     `Type: ${typeLabel}`,
     `Dimensions: ${dimensions}`,
-    `Delivery / pickup: ${location}`,
+    `Shipping / pickup: ${location}`,
     `Name: ${name}`,
     `Email: ${email}`,
     "",
-    "Style / idea:",
+    "Design:",
     style,
-    "",
-    `Page: ${page}`,
-  ].join("\n");
+  ];
+
+  if (attachment) {
+    lines.push("", `Reference image attached: ${attachment.filename}`);
+  }
+
+  lines.push("", `Page: ${page}`);
+  const text = lines.join("\n");
 
   const html = `
     <h2 style="margin:0 0 16px;font-family:Georgia,serif;">New commission inquiry</h2>
@@ -194,14 +238,25 @@ const handleCommission = (
     <p style="margin:0 0 20px;color:#666;line-height:1.6;">
       Type: ${escapeHtml(typeLabel)}<br />
       Dimensions: ${escapeHtml(dimensions)}<br />
-      Delivery / pickup: ${escapeHtml(location)}
+      Shipping / pickup: ${escapeHtml(location)}
     </p>
     <p style="white-space:pre-wrap;line-height:1.6;">${escapeHtml(style)}</p>
+    ${
+      attachment
+        ? `<p style="color:#666;font-size:13px;">Reference image attached: ${escapeHtml(attachment.filename)}</p>`
+        : ""
+    }
     <hr style="border:none;border-top:1px solid #ddd;margin:24px 0;" />
     <p style="color:#888;font-size:12px;">Sent from ${escapeHtml(page)}</p>
   `;
 
-  return sendMail(env, { replyTo: email, subject, text, html });
+  return sendMail(env, {
+    replyTo: email,
+    subject,
+    text,
+    html,
+    attachments: attachment ? [attachment] : undefined,
+  });
 };
 
 export default {
@@ -223,7 +278,51 @@ export default {
       return json({ error: "forbidden" }, 403);
     }
 
-    if (!request.headers.get("Content-Type")?.includes("application/json")) {
+    const contentType = request.headers.get("Content-Type") ?? "";
+
+    // Commission inquiries may include a reference image, so they arrive as multipart form data.
+    if (route === "/api/commission" && contentType.includes("multipart/form-data")) {
+      const length = Number(request.headers.get("Content-Length") ?? 0);
+      if (length > MAX_FORM_BYTES) {
+        return json({ error: "too_large" }, 413);
+      }
+
+      let form: FormData;
+      try {
+        form = await request.formData();
+      } catch {
+        return json({ error: "invalid_body" }, 400);
+      }
+
+      const body: Record<string, unknown> = {};
+      for (const [key, value] of form.entries()) {
+        if (typeof value === "string") body[key] = value;
+      }
+
+      // Honeypot: bots fill it in, people never see it. Pretend it worked.
+      if (typeof body.website === "string" && body.website.trim()) {
+        return json({ ok: true });
+      }
+
+      let attachment: Attachment | null = null;
+      const file = form.get("image");
+      if (file instanceof File && file.size > 0) {
+        if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+          return json({ error: "invalid_file" }, 400);
+        }
+        if (file.size > MAX_UPLOAD_BYTES) {
+          return json({ error: "file_too_large" }, 413);
+        }
+        attachment = {
+          filename: safeFilename(file.name, "reference-image"),
+          content: toBase64(await file.arrayBuffer()),
+        };
+      }
+
+      return handleCommission(body, attachment, url, env);
+    }
+
+    if (!contentType.includes("application/json")) {
       return json({ error: "unsupported_media_type" }, 415);
     }
 
@@ -234,7 +333,7 @@ export default {
       return json({ error: "invalid_body" }, 400);
     }
 
-    if (raw.length > MAX_BODY_BYTES) {
+    if (raw.length > MAX_JSON_BYTES) {
       return json({ error: "too_large" }, 413);
     }
 
@@ -255,7 +354,7 @@ export default {
     }
 
     return route === "/api/commission"
-      ? handleCommission(body, url, env)
+      ? handleCommission(body, null, url, env)
       : handleInquiry(body, url, env);
   },
 };
