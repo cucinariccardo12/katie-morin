@@ -370,7 +370,7 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
         />
       </mesh>
       <mesh position={[0, 0, -0.22]}>
-        <planeGeometry args={[piece.width * 1.95, piece.height * 1.75]} />
+        <planeGeometry args={[piece.width * 1.3, piece.height * 1.3]} />
         <meshBasicMaterial
           ref={halo}
           map={haloMap}
