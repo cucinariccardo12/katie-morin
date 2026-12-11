@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import InquiryForm from "@/components/InquiryForm";
 import Reveal from "@/components/Reveal";
+import WorkViewer from "@/components/WorkViewer";
 import { site } from "@/lib/site";
 import { getWork, dimensionsLabel, priceLabel, works } from "@/lib/works";
 
@@ -36,21 +37,15 @@ export default async function WorkPage({ params }: { params: Promise<Params> }) 
   if (!work) notFound();
 
   return (
-    <main className="relative min-h-dvh px-[clamp(16px,4vw,64px)] pb-24 pt-24 sm:pt-28">
+    <main className="relative min-h-dvh overflow-x-clip px-[clamp(16px,4vw,64px)] pb-24 pt-24 sm:pt-28">
       <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-16">
         <Reveal className="lg:sticky lg:top-28">
-          <div className="flex items-center justify-center rounded-sm bg-[color-mix(in_oklab,var(--ink),transparent_94%)] p-4 sm:p-8">
-            <img
-              src={`/works/${work.slug}-art.jpg`}
-              alt={work.title}
-              width={work.w}
-              height={work.h}
-              className="max-h-[72dvh] w-auto max-w-full object-contain shadow-[0_24px_60px_-28px_rgba(0,0,0,0.45)]"
-            />
+          <div className="py-4 sm:py-8">
+            <WorkViewer work={work} />
           </div>
           <Link
             href="/"
-            className="mt-5 inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-[var(--muted)] transition hover:text-[var(--ink)]"
+            className="relative mt-5 inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-[var(--muted)] transition hover:text-[var(--ink)]"
           >
             <span aria-hidden="true">←</span> Back to the wall
           </Link>

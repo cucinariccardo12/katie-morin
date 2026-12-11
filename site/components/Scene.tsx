@@ -69,8 +69,7 @@ function ignite(elapsed: number, index: number) {
  * Once all three panels are lit, their halos bloom on one after another. This is the soft light
  * around the work, not the panel itself.
  */
-function igniteGlow(elapsed: number, index: number) {
-  const start = 2.3 + index * 0.4;
+function igniteGlow(elapsed: number, index: number, start = 2.3 + index * 0.4) {
   if (elapsed <= start) return 0;
   const p = Math.min(1, (elapsed - start) / 0.45);
   return p * p * (3 - 2 * p);
@@ -186,7 +185,8 @@ type PanelProps = {
   piece: PlacedWork;
   x: number;
   dark: boolean;
-  onSelect: (slug: string) => void;
+  /** Left out where the work is shown on its own (its page), so it is not clickable. */
+  onSelect?: (slug: string) => void;
 };
 
 /**
@@ -226,7 +226,7 @@ type PaintingProps = PanelProps & {
   seamFade?: { current: number };
 };
 
-function PaintingPanel({ piece, x, dark, seamFade, onSelect }: PaintingProps) {
+export function PaintingPanel({ piece, x, dark, seamFade, onSelect }: PaintingProps) {
   const map = useTexture(`/works/${piece.slug}-art.jpg`);
   const geometry = useMemo(() => canvasGeometry(piece.width, piece.height), [piece.width, piece.height]);
   const group = useRef<THREE.Group>(null);
@@ -258,12 +258,12 @@ function PaintingPanel({ piece, x, dark, seamFade, onSelect }: PaintingProps) {
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    if (revealed()) onSelect(piece.slug);
+    if (onSelect && revealed()) onSelect(piece.slug);
   };
 
   const onPointerOver = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    if (revealed()) setGalleryCursor("pointer");
+    if (onSelect && revealed()) setGalleryCursor("pointer");
   };
 
   const onPointerOut = (e: ThreeEvent<PointerEvent>) => {
@@ -288,11 +288,13 @@ function PaintingPanel({ piece, x, dark, seamFade, onSelect }: PaintingProps) {
 
 type LightProps = PanelProps & {
   seqStart: { current: number };
+  /** Seconds into the sequence when the halo blooms. Defaults to the wall's staggered timing. */
+  glowAt?: number;
 };
 
 const WORLD = new THREE.Vector3();
 
-function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
+export function LightPanel({ piece, x, dark, seqStart, glowAt, onSelect }: LightProps) {
   const map = useTexture(`/works/${piece.slug}-art.jpg`);
   const haloMap = useTexture(`/works/${piece.slug}-halo.webp`);
   const washMap = useTexture(`/works/${piece.slug}-wash.webp`);
@@ -339,7 +341,7 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
     const k = 1 - Math.pow(0.000002, dt);
     const elapsed = (performance.now() - seqStart.current) / 1000;
     const lit = dark ? ignite(elapsed, piece.index) : 0;
-    const aura = dark ? igniteGlow(elapsed, piece.index) : 0;
+    const aura = dark ? igniteGlow(elapsed, piece.index, glowAt) : 0;
 
     if (panel.current) {
       if (dark) {
@@ -355,12 +357,12 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    onSelect(piece.slug);
+    onSelect?.(piece.slug);
   };
 
   const onPointerOver = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    setGalleryCursor("pointer");
+    if (onSelect) setGalleryCursor("pointer");
   };
 
   const onPointerOut = (e: ThreeEvent<PointerEvent>) => {

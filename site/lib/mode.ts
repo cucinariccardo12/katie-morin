@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { works } from "./works";
 
 /** The room's lights: "light" = paintings lit, "dark" = light works glowing. */
 export type Mode = "light" | "dark";
@@ -37,8 +38,13 @@ export function useMode(): Mode {
   return useSyncExternalStore(subscribe, getMode, () => "light");
 }
 
+const LIGHT_PATHS = JSON.stringify(
+  works.filter((work) => work.kind === "light").map((work) => `/works/${work.slug}`),
+);
+
 /**
- * Runs before first paint: the wall always opens on the glow works in the dark, while the
- * commission page opens with the lights on.
+ * Runs before first paint: the wall always opens on the glow works in the dark, a work's page
+ * opens in the light it lives in (light works dark, paintings lit), and the commission page opens
+ * with the lights on.
  */
-export const modeScript = `try{var m=localStorage.getItem("${KEY}");var p=location.pathname;if(p.indexOf("/commission")===0){document.documentElement.dataset.mode="light";}else if(p==="/"||m==="dark"){document.documentElement.dataset.mode="dark";}}catch(e){}`;
+export const modeScript = `try{var m=localStorage.getItem("${KEY}");var p=location.pathname.replace(/\\/$/,"");var L=${LIGHT_PATHS};var d=document.documentElement.dataset;if(p.indexOf("/commission")===0){d.mode="light";}else if(L.indexOf(p)>=0){d.mode="dark";}else if(p.indexOf("/works/")===0){d.mode="light";}else if(p===""||m==="dark"){d.mode="dark";}}catch(e){}`;
