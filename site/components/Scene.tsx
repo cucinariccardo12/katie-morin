@@ -358,7 +358,7 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
       onPointerOut={onPointerOut}
     >
       <mesh position={[0, 0, -0.55]}>
-        <planeGeometry args={[piece.width * 5, piece.height * 3.4]} />
+        <planeGeometry args={[piece.width * 3, piece.height * 2]} />
         <meshBasicMaterial
           ref={wash}
           map={washMap}
