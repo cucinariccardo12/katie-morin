@@ -2,7 +2,7 @@
 
 import { useTexture } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
   lastPieceOpacity,
@@ -79,6 +79,33 @@ function igniteGlow(elapsed: number, index: number) {
   return p * p * (3 - 2 * p);
 }
 
+/**
+ * A soft glow that sits under each work like a reverse drop shadow: light instead of darkness.
+ * The texture is brightest at the top centre so it reads as light spilling down from the frame.
+ */
+let BOTTOM_GLOW: THREE.Texture | null = null;
+function bottomGlowTexture() {
+  if (!BOTTOM_GLOW && typeof document !== "undefined") {
+    const size = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, size, size);
+      const gradient = ctx.createRadialGradient(size / 2, 0, 4, size / 2, 0, size);
+      gradient.addColorStop(0, "rgba(255,255,255,0.9)");
+      gradient.addColorStop(0.4, "rgba(255,255,255,0.4)");
+      gradient.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, size, size);
+      BOTTOM_GLOW = new THREE.CanvasTexture(canvas);
+    }
+  }
+  return BOTTOM_GLOW;
+}
+
 export default function Scene({ layout, pos, dark, onSelect }: SceneProps) {
   const seqStart = useRef(performance.now());
   const wasGlow = useRef(false);
@@ -111,6 +138,7 @@ export default function Scene({ layout, pos, dark, onSelect }: SceneProps) {
   return (
     <>
       <Lights dark={dark} />
+      <BottomLight x={layout.glowX} dark={dark} seqStart={seqStart} />
       <Wall dark={dark} />
       {COPIES.map((copy) =>
         layout.placed.map((piece) => {
@@ -162,6 +190,48 @@ function Lights({ dark }: { dark: boolean }) {
         intensity={initialDark.current ? 0.05 : 1.35}
       />
     </>
+  );
+}
+
+/**
+ * A soft uplight beneath the glow trio. It catches the frames from below as they flash, so the
+ * dark borders and background read with some depth instead of looking flat.
+ */
+function BottomLight({
+  x,
+  dark,
+  seqStart,
+}: {
+  x: number;
+  dark: boolean;
+  seqStart: { current: number };
+}) {
+  const light = useRef<THREE.PointLight>(null);
+
+  useFrame((_, dt) => {
+    const k = 1 - Math.pow(0.002, dt);
+    const elapsed = (performance.now() - seqStart.current) / 1000;
+    let settled = 0;
+    let flash = 0;
+    for (let i = 0; i < 3; i++) {
+      const level = ignite(elapsed, i);
+      settled = Math.max(settled, Math.min(1, level));
+      flash = Math.max(flash, Math.max(0, level - 1));
+    }
+    // A low base once the works are on, brightening with each flash.
+    const target = dark ? settled * 0.6 + flash * 1.5 : 0;
+    if (light.current) light.current.intensity += (target - light.current.intensity) * k;
+  });
+
+  return (
+    <pointLight
+      ref={light}
+      position={[x, -1.9, 1.4]}
+      color="#ffd8c8"
+      intensity={0}
+      distance={8}
+      decay={2}
+    />
   );
 }
 
@@ -278,11 +348,13 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
   const map = useTexture(`/works/${piece.slug}-art.jpg`);
   const haloMap = useTexture(`/works/${piece.slug}-halo.webp`);
   const washMap = useTexture(`/works/${piece.slug}-wash.webp`);
+  const bottomMap = useMemo(bottomGlowTexture, []);
 
   const panel = useRef<THREE.MeshBasicMaterial>(null);
   const frame = useRef<THREE.MeshStandardMaterial>(null);
   const halo = useRef<THREE.MeshBasicMaterial>(null);
   const wash = useRef<THREE.MeshBasicMaterial>(null);
+  const bottom = useRef<THREE.MeshBasicMaterial>(null);
   const light = useRef<THREE.PointLight>(null);
 
   useLayoutEffect(() => {
@@ -299,6 +371,7 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
     panel.current?.color.copy(LIGHT_DARK);
     if (halo.current) halo.current.opacity = 0;
     if (wash.current) wash.current.opacity = 0;
+    if (bottom.current) bottom.current.opacity = 0;
     if (light.current) light.current.intensity = 0;
   }, [dark]);
 
@@ -318,8 +391,12 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
       }
     }
     if (frame.current) frame.current.color.lerp(dark ? FRAME_DARK : FRAME_LIGHT, k);
-    if (halo.current) halo.current.opacity += ((dark ? 0.95 : 0) * aura - halo.current.opacity) * k;
+    if (halo.current) halo.current.opacity += ((dark ? 0.81 : 0) * aura - halo.current.opacity) * k;
     if (wash.current) wash.current.opacity += ((dark ? 0.5 : 0) * aura - wash.current.opacity) * k;
+    if (bottom.current) {
+      const under = dark ? Math.min(1.1, lit) * 0.22 + aura * 0.24 : 0;
+      bottom.current.opacity += (under - bottom.current.opacity) * k;
+    }
     if (light.current) light.current.intensity += (2.2 * aura - light.current.intensity) * k;
   });
 
@@ -350,6 +427,20 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
         <meshBasicMaterial
           ref={wash}
           map={washMap}
+          transparent
+          opacity={0}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+      {/* A soft pool of light beneath the work — a glow instead of a drop shadow. */}
+      <mesh position={[0, -piece.height * 0.85, -0.28]}>
+        <planeGeometry args={[piece.width * 2.4, piece.height * 0.7]} />
+        <meshBasicMaterial
+          ref={bottom}
+          map={bottomMap}
+          color="#ffd8c8"
           transparent
           opacity={0}
           blending={THREE.AdditiveBlending}
