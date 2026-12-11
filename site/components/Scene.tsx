@@ -295,29 +295,64 @@ type LightProps = PanelProps & {
 const WORLD = new THREE.Vector3();
 
 /**
- * How full the halo's oval is toward its corners: 2 keeps the oval baked into the halo image,
- * a little above that plumps it out along the diagonals while leaving its top, bottom and sides
- * alone. Keep it gentle: around 4 the oval turns boxy and grows feet at the corners.
+ * The two layers of light around a light work, as a reach past the panel's edge in world units
+ * (the panels are 2.1 tall), and the plane size each layer's image was made for, relative to the
+ * panel. The halo is the bright rim; the wash is the faint light spilling further across the wall.
  */
-const HALO_SQUARENESS = 2.5;
+const HALO = { reach: 0.42, strength: 1, source: [1.5, 1.6] } as const;
+const WASH = { reach: 1.05, strength: 0.5, source: [3.6, 2.45] } as const;
 
-/** Sample the halo image closer to its centre along the diagonals, so the oval fills its corners. */
-const squareHalo = (shader: THREE.WebGLProgramParametersWithUniforms) => {
-  shader.fragmentShader = shader.fragmentShader.replace(
-    "#include <map_fragment>",
-    `vec2 haloP = vMapUv * 2.0 - 1.0;
-    float haloRound = length( haloP );
-    float haloSquare = pow( pow( abs( haloP.x ), ${HALO_SQUARENESS.toFixed(1)} ) + pow( abs( haloP.y ), ${HALO_SQUARENESS.toFixed(1)} ), ${(1 / HALO_SQUARENESS).toFixed(4)} );
-    vec2 haloUv = haloRound > 1e-4 ? haloP * ( haloSquare / haloRound ) : haloP;
-    diffuseColor *= texture2D( map, haloUv * 0.5 + 0.5 );`,
-  );
-};
+type Glow = { reach: number; strength: number; source: readonly [number, number] };
+
+/**
+ * The glow's shape comes from the panel itself: light is strongest at the panel's edge and fades
+ * evenly outward, so it follows the rectangle and rounds off at the corners. The layer's image
+ * only supplies the colours, taken from just inside the panel's edge so each side glows in its
+ * own colour.
+ */
+function glowShader(width: number, height: number, glow: Glow) {
+  return (shader: THREE.WebGLProgramParametersWithUniforms) => {
+    shader.uniforms.uGlowPanel = { value: new THREE.Vector2(width / 2, height / 2) };
+    shader.uniforms.uGlowReach = { value: glow.reach };
+    shader.uniforms.uGlowStrength = { value: glow.strength };
+    shader.uniforms.uGlowPlane = {
+      value: new THREE.Vector2(width + 2 * glow.reach, height + 2 * glow.reach),
+    };
+    shader.uniforms.uGlowSource = {
+      value: new THREE.Vector2(width * glow.source[0], height * glow.source[1]),
+    };
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        `uniform vec2 uGlowPanel;
+uniform float uGlowReach;
+uniform float uGlowStrength;
+uniform vec2 uGlowPlane;
+uniform vec2 uGlowSource;
+void main() {`,
+      )
+      .replace(
+        "#include <map_fragment>",
+        `vec2 glowPos = ( vMapUv - 0.5 ) * uGlowPlane;
+    float glowD = length( max( abs( glowPos ) - uGlowPanel, 0.0 ) );
+    float glowT = clamp( glowD / uGlowReach, 0.0, 1.0 );
+    float glowFade = ( exp( -3.5 * glowT ) - exp( -3.5 ) ) / ( 1.0 - exp( -3.5 ) );
+    vec2 glowUv = clamp( glowPos, -uGlowPanel * 0.85, uGlowPanel * 0.85 ) / uGlowSource + 0.5;
+    diffuseColor.rgb *= texture2D( map, glowUv ).rgb;
+    diffuseColor.a *= glowFade * uGlowStrength;`,
+      );
+  };
+}
+
+const glowCacheKey = () => "rect-glow";
 
 export function LightPanel({ piece, x, dark, seqStart, glowAt, onSelect }: LightProps) {
   const map = useTexture(`/works/${piece.slug}-art.jpg`);
   const haloMap = useTexture(`/works/${piece.slug}-halo.webp`);
   const washMap = useTexture(`/works/${piece.slug}-wash.webp`);
   const geometry = useMemo(() => canvasGeometry(piece.width, piece.height), [piece.width, piece.height]);
+  const haloOnCompile = useMemo(() => glowShader(piece.width, piece.height, HALO), [piece.width, piece.height]);
+  const washOnCompile = useMemo(() => glowShader(piece.width, piece.height, WASH), [piece.width, piece.height]);
 
   const panel = useRef<THREE.MeshBasicMaterial>(null);
   const halo = useRef<THREE.MeshBasicMaterial>(null);
@@ -398,10 +433,12 @@ export function LightPanel({ piece, x, dark, seqStart, glowAt, onSelect }: Light
       onPointerOut={onPointerOut}
     >
       <mesh ref={washMesh} position={[0, 0, -0.55]}>
-        <planeGeometry args={[piece.width * 3.6, piece.height * 2.45]} />
+        <planeGeometry args={[piece.width + 2 * WASH.reach, piece.height + 2 * WASH.reach]} />
         <meshBasicMaterial
           ref={wash}
           map={washMap}
+          onBeforeCompile={washOnCompile}
+          customProgramCacheKey={glowCacheKey}
           transparent
           opacity={0}
           blending={THREE.AdditiveBlending}
@@ -410,12 +447,12 @@ export function LightPanel({ piece, x, dark, seqStart, glowAt, onSelect }: Light
         />
       </mesh>
       <mesh ref={haloMesh} position={[0, 0, -0.22]}>
-        <planeGeometry args={[piece.width * 1.5, piece.height * 1.6]} />
+        <planeGeometry args={[piece.width + 2 * HALO.reach, piece.height + 2 * HALO.reach]} />
         <meshBasicMaterial
           ref={halo}
           map={haloMap}
-          onBeforeCompile={squareHalo}
-          customProgramCacheKey={() => "square-halo"}
+          onBeforeCompile={haloOnCompile}
+          customProgramCacheKey={glowCacheKey}
           transparent
           opacity={0}
           blending={THREE.AdditiveBlending}
