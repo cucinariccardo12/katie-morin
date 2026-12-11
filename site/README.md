@@ -23,7 +23,7 @@ npm run deploy   # build + deploy to Cloudflare Workers
 
 Each work has a page at `/works/<slug>` with a short form, and `/commission` has a form for custom pieces. Both post to a small Worker in `worker/index.ts` that sends the message through [Resend](https://resend.com): `/api/inquiry` for a specific work and `/api/commission` for a commission. The commission endpoint accepts `multipart/form-data` so the form can attach an optional reference image.
 
-The commission form asks for the piece type (Classic or Light Painting), width and height in feet, a shipping or pickup location, and a description of the design. You can also attach an optional reference image (JPG, PNG, WebP, GIF, AVIF or HEIC, up to 8 MB) and it is delivered with the email. Pickup and hand delivery are available in New York City.
+The commission form asks for the piece type (Classic or Light Painting), height and width in inches, a shipping or pickup location, and a description of the design. You can also attach an optional reference image (JPG, PNG, WebP, GIF, AVIF or HEIC, up to 8 MB) and it is delivered with the email. Pickup and hand delivery are available in New York City.
 
 1. Create a Resend account and verify `katie-morin.com`.
 2. Create an API key.
@@ -116,7 +116,7 @@ public/works/         artwork images
 - Everything is in `public/works/`, so URLs look like `/works/orbit-art.jpg`.
 
 ### Changing the works
-Edit `lib/works.ts`. `kind` must be `"painting"` or `"light"`; the wall places all paintings first, then all light works. `w`/`h` are the artwork crop's pixel dimensions (they set the panel's shape). `dimensions` is the physical size in feet, and `medium` is shown on the work page. `price` is a number or `null`; `forSale: false` shows **Not for sale** and keeps the inquiry form. Add or replace matching images in `public/works/`.
+Edit `lib/works.ts`. `kind` must be `"painting"` or `"light"`; the wall places all paintings first, then all light works. `w`/`h` are the artwork crop's pixel dimensions (they set the panel's shape). `heightIn`/`widthIn` are the physical size in inches (height × width), and `medium` is shown on the work page. `price` is a number or `null`; `forSale: false` shows **Not for sale** and keeps the inquiry form. Add or replace matching images in `public/works/`.
 
 ## The old site
 The previous Supabase-backed site is preserved in `../sam-site/`.

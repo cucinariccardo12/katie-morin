@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import InquiryForm from "@/components/InquiryForm";
 import Reveal from "@/components/Reveal";
 import { site } from "@/lib/site";
-import { getWork, priceLabel, works } from "@/lib/works";
+import { getWork, dimensionsLabel, priceLabel, works } from "@/lib/works";
 
 type Params = { slug: string };
 
@@ -70,9 +70,9 @@ export default async function WorkPage({ params }: { params: Promise<Params> }) 
 
           <dl className="mt-5 grid grid-cols-[max-content_1fr] items-baseline gap-x-4 gap-y-1.5 text-[13px] leading-relaxed">
             <dt className="text-[10px] uppercase tracking-[0.18em] text-[var(--muted)]">
-              Dimensions
+              Dimensions (h × w)
             </dt>
-            <dd className="text-[var(--ink)]/75">{work.dimensions}</dd>
+            <dd className="text-[var(--ink)]/75">{dimensionsLabel(work)}</dd>
             <dt className="text-[10px] uppercase tracking-[0.18em] text-[var(--muted)]">
               Medium
             </dt>

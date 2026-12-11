@@ -9,8 +9,9 @@ export type Work = {
   h: number;
   price: number | null;
   forSale: boolean;
-  /** Physical size, in feet (width × height). */
-  dimensions: string;
+  /** Physical size in inches, height first. */
+  heightIn: number;
+  widthIn: number;
   medium: string;
   description: string;
 };
@@ -29,7 +30,8 @@ export const works: Work[] = [
     h: 1208,
     price: null,
     forSale: false,
-    dimensions: "5 × 6 ft",
+    heightIn: 64,
+    widthIn: 54,
     medium: PAINT_MEDIUM,
     description:
       "Loops and drips of oxblood, tangerine and lilac circle each other across a pale ground, held together by one dark vertical line.",
@@ -42,7 +44,8 @@ export const works: Work[] = [
     h: 1137,
     price: null,
     forSale: false,
-    dimensions: "3 × 4 ft",
+    heightIn: 44,
+    widthIn: 36,
     medium: PAINT_MEDIUM,
     description:
       "A towering spritz, a blossom tree in full pink and two small figures, painted with a playful sense of scale.",
@@ -55,7 +58,8 @@ export const works: Work[] = [
     h: 484,
     price: 4200,
     forSale: true,
-    dimensions: "5 × 4 ft",
+    heightIn: 44,
+    widthIn: 60,
     medium: PAINT_MEDIUM,
     description:
       "Long blue currents drift across a white field, loose and calm, like a tide line on wet sand.",
@@ -68,7 +72,8 @@ export const works: Work[] = [
     h: 1127,
     price: 5700,
     forSale: true,
-    dimensions: "5 × 6 ft",
+    heightIn: 64,
+    widthIn: 56,
     medium: PAINT_MEDIUM,
     description:
       "Thousands of fine lines in apricot, rose and powder blue swirl into a soft, shimmering field.",
@@ -81,7 +86,8 @@ export const works: Work[] = [
     h: 385,
     price: 6400,
     forSale: true,
-    dimensions: "7 × 3 ft",
+    heightIn: 42,
+    widthIn: 84,
     medium: PAINT_MEDIUM,
     description:
       "Deep cobalt pools and pale blue eddies ripple out from a ringed centre, like water seen from above.",
@@ -94,7 +100,8 @@ export const works: Work[] = [
     h: 1130,
     price: 3900,
     forSale: true,
-    dimensions: "2 × 5 ft",
+    heightIn: 60,
+    widthIn: 22,
     medium: LIGHT_MEDIUM,
     description: "A tall column of warm yellow inside a soft ember-red edge, lit from behind.",
   },
@@ -106,7 +113,8 @@ export const works: Work[] = [
     h: 1137,
     price: 3400,
     forSale: true,
-    dimensions: "2 × 5 ft",
+    heightIn: 60,
+    widthIn: 24,
     medium: LIGHT_MEDIUM,
     description: "Ribbons of neon pink and dusty blue move through a tall panel, lit from behind.",
   },
@@ -118,7 +126,8 @@ export const works: Work[] = [
     h: 753,
     price: 4500,
     forSale: true,
-    dimensions: "2 × 5 ft",
+    heightIn: 48,
+    widthIn: 20,
     medium: LIGHT_MEDIUM,
     description: "A tall panel that burns from a golden core to magenta and violet at its edges, lit from behind.",
   },
@@ -131,6 +140,11 @@ export function getWork(slug: string): Work | undefined {
 export function priceLabel(work: Pick<Work, "price" | "forSale">): string {
   if (!work.forSale) return "Not for sale";
   return work.price ? `$${work.price.toLocaleString("en-US")}` : "Enquire";
+}
+
+/** Size in inches, height × width. */
+export function dimensionsLabel(work: Pick<Work, "heightIn" | "widthIn">): string {
+  return `${work.heightIn} × ${work.widthIn} in`;
 }
 
 export type PlacedWork = Work & {

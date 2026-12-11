@@ -18,7 +18,7 @@ const MAX_EMAIL = 200;
 const MAX_MESSAGE = 5_000;
 const MAX_LOCATION = 200;
 const MAX_STYLE = 2_000;
-const MAX_DIMENSION_FT = 30;
+const MAX_DIMENSION_IN = 360;
 
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -201,14 +201,14 @@ const handleCommission = (
     !Number.isFinite(height) ||
     width < 1 ||
     height < 1 ||
-    width > MAX_DIMENSION_FT ||
-    height > MAX_DIMENSION_FT
+    width > MAX_DIMENSION_IN ||
+    height > MAX_DIMENSION_IN
   ) {
     return Promise.resolve(json({ error: "invalid_dimensions" }, 400));
   }
 
   const typeLabel = type === "light" ? "Light Painting" : "Classic";
-  const dimensions = `${width} × ${height} ft`;
+  const dimensions = `${height} × ${width} in`;
   const page = `${url.origin}/commission`;
   const subject = oneLine(`New commission inquiry: ${typeLabel} — ${dimensions}`);
 
@@ -216,7 +216,7 @@ const handleCommission = (
     `New commission inquiry from ${site.name}`,
     "",
     `Type: ${typeLabel}`,
-    `Dimensions: ${dimensions}`,
+    `Dimensions (h × w): ${dimensions}`,
     `Shipping / pickup: ${location}`,
     `Name: ${name}`,
     `Email: ${email}`,
@@ -237,7 +237,7 @@ const handleCommission = (
     <p style="margin:0 0 4px;"><strong>${escapeHtml(name)}</strong> &lt;${escapeHtml(email)}&gt;</p>
     <p style="margin:0 0 20px;color:#666;line-height:1.6;">
       Type: ${escapeHtml(typeLabel)}<br />
-      Dimensions: ${escapeHtml(dimensions)}<br />
+      Dimensions (h × w): ${escapeHtml(dimensions)}<br />
       Shipping / pickup: ${escapeHtml(location)}
     </p>
     <p style="white-space:pre-wrap;line-height:1.6;">${escapeHtml(style)}</p>

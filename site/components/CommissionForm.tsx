@@ -19,7 +19,7 @@ const buildMailto = (data: FormData) => {
     "I'd like to commission a custom piece.",
     "",
     `Type: ${typeLabel(String(data.get("type") ?? ""))}`,
-    `Dimensions: ${width} × ${height} ft`,
+    `Dimensions (h × w): ${height} × ${width} in`,
     `Delivery / pickup: ${String(data.get("location") ?? "").trim()}`,
     "",
     "Design:",
@@ -167,41 +167,38 @@ export default function CommissionForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-2 text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]">
           Type
-          <select name="type" required defaultValue="" className="field">
-            <option value="" disabled>
-              Select a piece type
-            </option>
-            <option value="classic">Classic</option>
+          <select name="type" required defaultValue="light" className="field">
             <option value="light">Light Painting</option>
+            <option value="classic">Classic</option>
           </select>
         </label>
 
         <div className="grid grid-cols-2 gap-4">
           <label className="grid gap-2 text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]">
-            Width (ft)
-            <input
-              name="width"
-              type="number"
-              required
-              min={1}
-              max={30}
-              step={0.5}
-              inputMode="decimal"
-              placeholder="e.g. 4"
-              className="field"
-            />
-          </label>
-          <label className="grid gap-2 text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]">
-            Height (ft)
+            Height (in)
             <input
               name="height"
               type="number"
               required
               min={1}
-              max={30}
-              step={0.5}
-              inputMode="decimal"
-              placeholder="e.g. 5"
+              max={360}
+              step={1}
+              inputMode="numeric"
+              placeholder="e.g. 60"
+              className="field"
+            />
+          </label>
+          <label className="grid gap-2 text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]">
+            Width (in)
+            <input
+              name="width"
+              type="number"
+              required
+              min={1}
+              max={360}
+              step={1}
+              inputMode="numeric"
+              placeholder="e.g. 48"
               className="field"
             />
           </label>

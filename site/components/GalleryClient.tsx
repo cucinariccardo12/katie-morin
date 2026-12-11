@@ -6,7 +6,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { getMode, setMode, useMode, type Mode } from "@/lib/mode";
-import { buildLayout, MOBILE_GAP, priceLabel, type Layout, type Pos } from "@/lib/works";
+import {
+  buildLayout,
+  dimensionsLabel,
+  MOBILE_GAP,
+  priceLabel,
+  type Layout,
+  type Pos,
+} from "@/lib/works";
 import Scene from "./Scene";
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -225,7 +232,7 @@ export default function GalleryClient() {
                   {current.title}
                 </h2>
                 <p className="mt-2 text-[12px] tracking-wide text-[var(--muted)]">
-                  {priceLabel(current)} · {current.dimensions}
+                  {priceLabel(current)} · {dimensionsLabel(current)} (h × w)
                 </p>
               </motion.div>
             </AnimatePresence>
