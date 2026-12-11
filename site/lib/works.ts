@@ -179,17 +179,20 @@ export type Layout = {
 
 const PANEL_HEIGHT = 2.1;
 const GAP = 0.55;
+/** Tighter spacing between the three glow works, so the opening trio reads as one cluster. */
+export const GLOW_GAP = 0.32;
 /** A tighter gap on phones, so the next piece peeks in at the right edge. */
 export const MOBILE_GAP = 0.18;
 
 /** Hang the works in one row, at a common height, keeping each artwork's aspect ratio. */
-export function buildLayout(gap = GAP): Layout {
+export function buildLayout(gap = GAP, glowGap = GLOW_GAP): Layout {
   let x = 0;
   const placed: PlacedWork[] = works.map((work, index) => {
     const height = PANEL_HEIGHT;
     const width = (work.w / work.h) * height;
     const piece = { ...work, index, x: x + width / 2, width, height };
-    x += width + gap;
+    // The three glow works sit closer together than the paintings that follow them.
+    x += width + (index < 2 ? glowGap : gap);
     return piece;
   });
 

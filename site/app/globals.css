@@ -66,6 +66,13 @@ body {
   transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s linear;
 }
 
+/* Desktop: sit the intro a little further in from the edge, now that the glow trio is tighter. */
+@media (min-width: 768px) and (orientation: landscape) {
+  .gallery-intro {
+    left: calc(var(--page-x) + clamp(12px, 1.5vw, 24px));
+  }
+}
+
 /* Faded out once the visitor walks the wall, so it never covers a painting. */
 .gallery-intro.is-dismissed {
   opacity: 0;

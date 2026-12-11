@@ -32,13 +32,17 @@ export default function GalleryClient() {
   const router = useRouter();
   const mode = useMode();
   const dark = mode === "dark";
-  const layout = useMemo(() => {
-    const narrow =
-      typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
-    return buildLayout(narrow ? MOBILE_GAP : undefined);
-  }, []);
-  // The wall opens on the glowing trio, in the dark.
-  const startX = layout.glowX;
+  const narrow = useMemo(
+    () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches,
+    [],
+  );
+  const layout = useMemo(
+    () => buildLayout(narrow ? MOBILE_GAP : undefined, narrow ? MOBILE_GAP : undefined),
+    [narrow],
+  );
+  // The wall opens on the glowing trio, in the dark. On desktop the trio sits slightly left of
+  // centre, leaving a little more room beside the intro text.
+  const startX = layout.glowX + (narrow ? 0 : 0.3);
   const firstMode = useRef(true);
 
   const pos = useRef<Pos>({ x: startX, target: startX, auto: false, gliding: false, suppressUntil: 0 });

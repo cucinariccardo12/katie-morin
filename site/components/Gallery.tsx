@@ -24,7 +24,7 @@ export default function Gallery() {
         <h1 className="max-w-[15ch] font-serif text-[clamp(30px,5vw,56px)] leading-[0.95] tracking-tight">
           Paintings in color <em className="text-[var(--accent)]">and light.</em>
         </h1>
-        <p className="intro-blurb mt-2 max-w-[34ch] text-[12px] leading-relaxed text-[var(--ink)]/75 sm:mt-4 sm:text-[15px]">
+        <p className="intro-blurb mt-2 max-w-[26ch] text-[12px] leading-relaxed text-[var(--ink)]/75 sm:mt-4 sm:text-[15px]">
           Katie Morin paints with Flashe paint on canvas.
           <span className="hidden sm:inline">
             {" "}
