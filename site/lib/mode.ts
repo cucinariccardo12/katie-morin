@@ -37,5 +37,8 @@ export function useMode(): Mode {
   return useSyncExternalStore(subscribe, getMode, () => "light");
 }
 
-/** Runs before first paint: the wall always opens on the glow works, in the dark. */
-export const modeScript = `try{var m=localStorage.getItem("${KEY}");if(location.pathname==="/"||m==="dark"){document.documentElement.dataset.mode="dark";}}catch(e){}`;
+/**
+ * Runs before first paint: the wall always opens on the glow works in the dark, while the
+ * commission page opens with the lights on.
+ */
+export const modeScript = `try{var m=localStorage.getItem("${KEY}");var p=location.pathname;if(p.indexOf("/commission")===0){document.documentElement.dataset.mode="light";}else if(p==="/"||m==="dark"){document.documentElement.dataset.mode="dark";}}catch(e){}`;

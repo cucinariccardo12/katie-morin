@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import CommissionForm from "@/components/CommissionForm";
+import LightsOn from "@/components/LightsOn";
 import Reveal from "@/components/Reveal";
 import { site } from "@/lib/site";
 
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 export default function CommissionPage() {
   return (
     <main className="relative min-h-dvh px-[clamp(16px,4vw,64px)] pb-24 pt-24 sm:pt-28">
+      <LightsOn />
       <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-16">
         <Reveal>
           <p className="kicker">commissions</p>
