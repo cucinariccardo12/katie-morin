@@ -47,10 +47,8 @@ const TMP = new THREE.Color();
 const COPIES = [-1, 0, 1];
 
 /**
- * The glow works come on in two passes:
- *   1. Glow I flashes twice, then II, then III — a quick double blink on each, with a natural
- *      beat between works.
- *   2. The wall goes back and brings each one up for good, I then II then III.
+ * The glow works come on in order: each one flickers twice in quick succession and then stays
+ * on, warming up to full brightness. By the time the last one has flashed, all three are glowing.
  */
 function ignite(elapsed: number, index: number) {
   const flash = (delay: number, duration: number, peak: number) => {
@@ -58,14 +56,14 @@ function ignite(elapsed: number, index: number) {
     return p > 0 && p < 1 ? Math.sin(p * Math.PI) * peak : 0;
   };
 
-  // First pass: two quick flashes per glow, moving right.
+  // Two quick flashes per glow, moving right.
   const flashStart = 0.35 + index * 0.55;
   const first = flash(flashStart, 0.16, 1.55);
   const second = flash(flashStart + 0.2, 0.16, 1.35);
 
-  // Second pass: come back and let each glow settle on, also moving right.
-  const onStart = 2.05 + index * 0.5;
-  const on = elapsed <= onStart ? 0 : Math.min(1, (elapsed - onStart) / 0.5);
+  // After the second flash the work never goes dark again; it settles into its glow.
+  const onStart = flashStart + 0.34;
+  const on = elapsed <= onStart ? 0 : Math.min(1, (elapsed - onStart) / 0.4);
   const bloom = on > 0 && on < 1 ? Math.sin(on * Math.PI) * 0.16 : 0;
 
   return Math.max(first, second, on + bloom);

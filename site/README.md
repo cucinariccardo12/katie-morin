@@ -2,7 +2,7 @@
 
 A one-screen, scrollable gallery wall built with **Next.js 16**, **React Three Fiber** and **Framer Motion**.
 
-The wall opens on the three glow works in the dark: each flickers twice in quick succession, one after another, then the wall comes back and lights them one by one. Walk into the paintings and the room lights come up over them. The row repeats endlessly in both directions, so scrolling past either end loops back around; the last painting (Pools) fades out at the seam so the opening only shows the glow works. Walk along it by scrolling, dragging or using the arrow keys. Flick the light switch (or press **L**) and the room goes dark: the paintings fade, and the light works switch on and glow. Click any work to open its page and send an inquiry, or use **Send an inquiry** in the intro to commission a custom piece.
+The wall opens on the three glow works in the dark: each flickers twice in quick succession and stays on, one after another, until all three are glowing. Walk into the paintings and the room lights come up over them. The row repeats endlessly in both directions, so scrolling past either end loops back around; the last painting (Pools) fades out at the seam so the opening only shows the glow works. Walk along it by scrolling, dragging or using the arrow keys. Flick the light switch (or press **L**) and the room goes dark: the paintings fade, and the light works switch on and glow. Click any work to open its page and send an inquiry, or use **Send an inquiry** in the intro to commission a custom piece.
 
 ## Run it
 
