@@ -331,7 +331,7 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
         panel.current.color.lerp(LIGHT_OFF, k);
       }
     }
-    if (halo.current) halo.current.opacity += ((dark ? 0.65 : 0) * aura - halo.current.opacity) * k;
+    if (halo.current) halo.current.opacity += ((dark ? 0.33 : 0) * aura - halo.current.opacity) * k;
     if (wash.current) wash.current.opacity += ((dark ? 0.5 : 0) * aura - wash.current.opacity) * k;
   });
 
