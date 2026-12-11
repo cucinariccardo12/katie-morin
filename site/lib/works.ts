@@ -53,7 +53,7 @@ export const works: Work[] = [
   },
   {
     slug: "glow-iii",
-    title: "GTA VI",
+    title: "Afterglow",
     kind: "light",
     w: 322,
     h: 753,
