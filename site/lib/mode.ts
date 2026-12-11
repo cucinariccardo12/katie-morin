@@ -13,12 +13,14 @@ export function getMode(): Mode {
   return document.documentElement.dataset.mode === "dark" ? "dark" : "light";
 }
 
-export function setMode(mode: Mode) {
+export function setMode(mode: Mode, persist = true) {
   const html = document.documentElement;
   html.dataset.mode = mode;
-  try {
-    localStorage.setItem(KEY, mode);
-  } catch {}
+  if (persist) {
+    try {
+      localStorage.setItem(KEY, mode);
+    } catch {}
+  }
   window.dispatchEvent(new Event(EVENT));
 }
 
@@ -35,5 +37,5 @@ export function useMode(): Mode {
   return useSyncExternalStore(subscribe, getMode, () => "light");
 }
 
-/** Runs before first paint, so a returning visitor's room is already dark. */
-export const modeScript = `try{var m=localStorage.getItem("${KEY}");if(m==="dark")document.documentElement.dataset.mode="dark";}catch(e){}`;
+/** Runs before first paint: the wall always opens on the glow works, in the dark. */
+export const modeScript = `try{var m=localStorage.getItem("${KEY}");if(location.pathname==="/"||m==="dark"){document.documentElement.dataset.mode="dark";}}catch(e){}`;

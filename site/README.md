@@ -2,7 +2,7 @@
 
 A one-screen, scrollable gallery wall built with **Next.js 16**, **React Three Fiber** and **Framer Motion**.
 
-The wall is one continuous row of paintings, then a breath, then the light works. Walk along it by scrolling, dragging or using the arrow keys. Flick the light switch (or press **L**) and the room goes dark: the paintings fade, and the light works switch on and glow. Click any work to open its page and send an inquiry, or use **Send an inquiry** in the intro to commission a custom piece.
+The wall opens on the three glow works in the dark, lighting up one after another, then continues into the paintings. It repeats endlessly in both directions, so scrolling past either end loops back around. Walk along it by scrolling, dragging or using the arrow keys. Flick the light switch (or press **L**) and the room goes dark: the paintings fade, and the light works switch on and glow. Click any work to open its page and send an inquiry, or use **Send an inquiry** in the intro to commission a custom piece.
 
 ## Run it
 
@@ -87,15 +87,15 @@ The Worker endpoint would need to become a Pages Function. The simplest path is 
 
 ```
 app/
-  layout.tsx          fonts, header, early light-mode script
+  layout.tsx          fonts, header, early room-mode script
   page.tsx            renders the gallery
   works/[slug]/       one statically generated page per work
   commission/         the custom-piece inquiry page
   globals.css         the two rooms (light/dark), form fields, utilities
 components/
   Gallery.tsx         the intro note + client-only entry (the 3D scene needs the browser)
-  GalleryClient.tsx   scroll/drag/keyboard input, overlay, doorway light flip
-  Scene.tsx           the 3D wall: panels, frames, glow, camera, click-to-open
+  GalleryClient.tsx   scroll/drag/keyboard input, overlay, loop + glow/painting light flip
+  Scene.tsx           the looping 3D wall: panels, frames, glow ignition, camera, click-to-open
   Header.tsx          name and light switch
   LightSwitch.tsx     the switch + L shortcut
   InquiryForm.tsx     the form on each work page
@@ -116,7 +116,7 @@ public/works/         artwork images
 - Everything is in `public/works/`, so URLs look like `/works/orbit-art.jpg`.
 
 ### Changing the works
-Edit `lib/works.ts`. `kind` must be `"painting"` or `"light"`; the wall places all paintings first, then all light works. `w`/`h` are the artwork crop's pixel dimensions (they set the panel's shape). `heightIn`/`widthIn` are the physical size in inches (height × width), and `medium` is shown on the work page. `price` is a number or `null`; `forSale: false` shows **Not for sale** and keeps the inquiry form. Add or replace matching images in `public/works/`.
+Edit `lib/works.ts`. `kind` must be `"painting"` or `"light"`; the wall opens with the light works (Glow I–III, in array order), then places the paintings. `w`/`h` are the artwork crop's pixel dimensions (they set the panel's shape). `heightIn`/`widthIn` are the physical size in inches (height × width), and `medium` is shown on the work page. `price` is a number or `null`; `forSale: false` shows **Not for sale** and keeps the inquiry form. Add or replace matching images in `public/works/`.
 
 ## The old site
 The previous Supabase-backed site is preserved in `../sam-site/`.

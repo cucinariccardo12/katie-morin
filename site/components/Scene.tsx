@@ -4,7 +4,7 @@ import { useTexture } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
-import type { Layout, PlacedWork, Pos } from "@/lib/works";
+import { loopPhase, wrapX, type Layout, type PlacedWork, type Pos } from "@/lib/works";
 
 type PosRef = { current: Pos };
 
@@ -31,22 +31,76 @@ const FRAME_DARK = new THREE.Color("#0b0809");
 
 const LIGHT_ON = new THREE.Color(1.25, 1.18, 1.2);
 const LIGHT_OFF = new THREE.Color(0.6, 0.58, 0.6);
+/** An unlit glow panel at the start of the ignition sequence. */
+const LIGHT_DARK = new THREE.Color(0.07, 0.055, 0.065);
+
+const TMP = new THREE.Color();
+
+/** The glow works live at the start of the loop. */
+const COPIES = [-1, 0, 1];
+
+/** Staggered fade-in that makes the three glows light up one after another. */
+function ignite(elapsed: number, index: number) {
+  const start = 0.4 + index * 0.5;
+  const t = elapsed - start;
+  if (t <= 0) return 0;
+  const p = Math.min(1, t / 0.5);
+  // A quick bloom as the panel catches, settling at full brightness.
+  return p + Math.sin(p * Math.PI) * 0.55;
+}
 
 export default function Scene({ layout, pos, dark, onSelect }: SceneProps) {
+  const seqStart = useRef(performance.now());
+  const wasGlow = useRef(false);
+  const darkRef = useRef(dark);
+  darkRef.current = dark;
+
   useEffect(() => () => setGalleryCursor(""), []);
+
+  // Replay the ignition whenever the room goes dark.
+  useEffect(() => {
+    if (dark) seqStart.current = performance.now();
+  }, [dark]);
+
+  // Replay it again whenever the walk re-enters the glow span (for example after a loop).
+  useFrame(() => {
+    const phase = loopPhase(pos.current.x, layout);
+    const inGlow =
+      phase < layout.dawn - layout.minX || phase >= layout.dusk - layout.minX;
+    if (inGlow && !wasGlow.current && darkRef.current) {
+      seqStart.current = performance.now();
+    }
+    wasGlow.current = inGlow;
+  });
 
   return (
     <>
       <Lights dark={dark} />
       <Wall dark={dark} />
-      {layout.placed.map((piece) =>
-        piece.kind === "light" ? (
-          <LightPanel key={piece.slug} piece={piece} dark={dark} onSelect={onSelect} />
-        ) : (
-          <PaintingPanel key={piece.slug} piece={piece} dark={dark} onSelect={onSelect} />
-        ),
+      {COPIES.map((copy) =>
+        layout.placed.map((piece) => {
+          const x = piece.x + copy * layout.period;
+          return piece.kind === "light" ? (
+            <LightPanel
+              key={`${piece.slug}-${copy}`}
+              piece={piece}
+              x={x}
+              dark={dark}
+              seqStart={seqStart}
+              onSelect={onSelect}
+            />
+          ) : (
+            <PaintingPanel
+              key={`${piece.slug}-${copy}`}
+              piece={piece}
+              x={x}
+              dark={dark}
+              onSelect={onSelect}
+            />
+          );
+        }),
       )}
-      <CameraRig pos={pos} />
+      <CameraRig pos={pos} layout={layout} />
     </>
   );
 }
@@ -54,6 +108,8 @@ export default function Scene({ layout, pos, dark, onSelect }: SceneProps) {
 function Lights({ dark }: { dark: boolean }) {
   const ambient = useRef<THREE.AmbientLight>(null);
   const key = useRef<THREE.DirectionalLight>(null);
+  // Freeze the starting look so the first frame matches the room (and later fades stay smooth).
+  const initialDark = useRef(dark);
 
   useFrame((_, dt) => {
     const k = 1 - Math.pow(0.001, dt);
@@ -63,14 +119,19 @@ function Lights({ dark }: { dark: boolean }) {
 
   return (
     <>
-      <ambientLight ref={ambient} intensity={1.05} />
-      <directionalLight ref={key} position={[3, 5, 4]} intensity={1.35} />
+      <ambientLight ref={ambient} intensity={initialDark.current ? 0.14 : 1.05} />
+      <directionalLight
+        ref={key}
+        position={[3, 5, 4]}
+        intensity={initialDark.current ? 0.05 : 1.35}
+      />
     </>
   );
 }
 
 function Wall({ dark }: { dark: boolean }) {
   const material = useRef<THREE.MeshBasicMaterial>(null);
+  const initialDark = useRef(dark);
 
   useFrame((_, dt) => {
     const k = 1 - Math.pow(0.001, dt);
@@ -80,18 +141,22 @@ function Wall({ dark }: { dark: boolean }) {
   return (
     <mesh position={[0, 0, -1.6]}>
       <planeGeometry args={[80, 40]} />
-      <meshBasicMaterial ref={material} color="#f6e9e6" />
+      <meshBasicMaterial
+        ref={material}
+        color={initialDark.current ? "#0b0709" : "#f6e9e6"}
+      />
     </mesh>
   );
 }
 
 type PanelProps = {
   piece: PlacedWork;
+  x: number;
   dark: boolean;
   onSelect: (slug: string) => void;
 };
 
-function PaintingPanel({ piece, dark, onSelect }: PanelProps) {
+function PaintingPanel({ piece, x, dark, onSelect }: PanelProps) {
   const map = useTexture(`/works/${piece.slug}-art.jpg`);
   const material = useRef<THREE.MeshBasicMaterial>(null);
   const frame = useRef<THREE.MeshStandardMaterial>(null);
@@ -125,7 +190,7 @@ function PaintingPanel({ piece, dark, onSelect }: PanelProps) {
 
   return (
     <group
-      position={[piece.x, 0, 0]}
+      position={[x, 0, 0]}
       onClick={onClick}
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}
@@ -147,7 +212,11 @@ function PaintingPanel({ piece, dark, onSelect }: PanelProps) {
   );
 }
 
-function LightPanel({ piece, dark, onSelect }: PanelProps) {
+type LightProps = PanelProps & {
+  seqStart: { current: number };
+};
+
+function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
   const map = useTexture(`/works/${piece.slug}-art.jpg`);
   const haloMap = useTexture(`/works/${piece.slug}-halo.webp`);
   const washMap = useTexture(`/works/${piece.slug}-wash.webp`);
@@ -166,13 +235,32 @@ function LightPanel({ piece, dark, onSelect }: PanelProps) {
     }
   }, [map, haloMap, washMap]);
 
+  // Start from an unlit panel when the room goes dark, so the sequence reads as an ignition.
+  useLayoutEffect(() => {
+    if (!dark) return;
+    panel.current?.color.copy(LIGHT_DARK);
+    if (halo.current) halo.current.opacity = 0;
+    if (wash.current) wash.current.opacity = 0;
+    if (light.current) light.current.intensity = 0;
+  }, [dark]);
+
   useFrame((_, dt) => {
     const k = 1 - Math.pow(0.002, dt);
-    if (panel.current) panel.current.color.lerp(dark ? LIGHT_ON : LIGHT_OFF, k);
+    const elapsed = (performance.now() - seqStart.current) / 1000;
+    const glow = dark ? Math.min(1.2, ignite(elapsed, piece.index)) : 0;
+
+    if (panel.current) {
+      if (dark) {
+        TMP.copy(LIGHT_DARK).lerp(LIGHT_ON, glow);
+        panel.current.color.lerp(TMP, k);
+      } else {
+        panel.current.color.lerp(LIGHT_OFF, k);
+      }
+    }
     if (frame.current) frame.current.color.lerp(dark ? FRAME_DARK : FRAME_LIGHT, k);
-    if (halo.current) halo.current.opacity += ((dark ? 0.95 : 0) - halo.current.opacity) * k;
-    if (wash.current) wash.current.opacity += ((dark ? 0.5 : 0) - wash.current.opacity) * k;
-    if (light.current) light.current.intensity += ((dark ? 2.2 : 0) - light.current.intensity) * k;
+    if (halo.current) halo.current.opacity += ((dark ? 0.95 : 0) * glow - halo.current.opacity) * k;
+    if (wash.current) wash.current.opacity += ((dark ? 0.5 : 0) * glow - wash.current.opacity) * k;
+    if (light.current) light.current.intensity += (2.2 * glow - light.current.intensity) * k;
   });
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
@@ -192,7 +280,7 @@ function LightPanel({ piece, dark, onSelect }: PanelProps) {
 
   return (
     <group
-      position={[piece.x, 0, 0]}
+      position={[x, 0, 0]}
       onClick={onClick}
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}
@@ -234,19 +322,22 @@ function LightPanel({ piece, dark, onSelect }: PanelProps) {
   );
 }
 
-function CameraRig({ pos }: { pos: PosRef }) {
+function CameraRig({ pos, layout }: { pos: PosRef; layout: Layout }) {
   useFrame((state, dt) => {
     const p = pos.current;
     p.x += (p.target - p.x) * (1 - Math.pow(0.0008, dt));
     if (Math.abs(p.target - p.x) < 0.0005) p.x = p.target;
+
+    // The row is identical every `period`, so folding the camera back into one copy is seamless.
+    const x = wrapX(p.x, layout);
 
     const aspect = state.size.width / Math.max(1, state.size.height);
     const z = aspect < 0.85 ? 8.8 : aspect < 1.2 ? 6.6 : 5.0;
     const px = state.pointer.x;
     const py = state.pointer.y;
 
-    state.camera.position.set(p.x + px * 0.12, py * 0.08, z);
-    state.camera.lookAt(p.x, 0, 0);
+    state.camera.position.set(x + px * 0.12, py * 0.08, z);
+    state.camera.lookAt(x, 0, 0);
   });
 
   return null;

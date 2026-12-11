@@ -20,8 +20,50 @@ const PAINT_MEDIUM = "Canvas";
 const LIGHT_MEDIUM =
   "Canvas with a double-layered backing, a diffusion layer and integrated lights, so it can glow and turn on and off.";
 
-/** Paintings first, then the light works (the wall's two halves). */
+/**
+ * The glow works open the wall, then the paintings follow (the wall's two halves).
+ * The list repeats endlessly, so the last painting wraps back around to Glow I.
+ */
 export const works: Work[] = [
+  {
+    slug: "glow-i",
+    title: "Glow I",
+    kind: "light",
+    w: 417,
+    h: 1130,
+    price: 3900,
+    forSale: true,
+    heightIn: 60,
+    widthIn: 22,
+    medium: LIGHT_MEDIUM,
+    description: "A tall column of warm yellow inside a soft ember-red edge, lit from behind.",
+  },
+  {
+    slug: "glow-ii",
+    title: "Glow II",
+    kind: "light",
+    w: 446,
+    h: 1137,
+    price: 3400,
+    forSale: true,
+    heightIn: 60,
+    widthIn: 24,
+    medium: LIGHT_MEDIUM,
+    description: "Ribbons of neon pink and dusty blue move through a tall panel, lit from behind.",
+  },
+  {
+    slug: "glow-iii",
+    title: "Glow III",
+    kind: "light",
+    w: 322,
+    h: 753,
+    price: 4500,
+    forSale: true,
+    heightIn: 48,
+    widthIn: 20,
+    medium: LIGHT_MEDIUM,
+    description: "A tall panel that burns from a golden core to magenta and violet at its edges, lit from behind.",
+  },
   {
     slug: "orbit",
     title: "Orbit",
@@ -92,45 +134,6 @@ export const works: Work[] = [
     description:
       "Deep cobalt pools and pale blue eddies ripple out from a ringed centre, like water seen from above.",
   },
-  {
-    slug: "glow-i",
-    title: "Glow I",
-    kind: "light",
-    w: 417,
-    h: 1130,
-    price: 3900,
-    forSale: true,
-    heightIn: 60,
-    widthIn: 22,
-    medium: LIGHT_MEDIUM,
-    description: "A tall column of warm yellow inside a soft ember-red edge, lit from behind.",
-  },
-  {
-    slug: "glow-ii",
-    title: "Glow II",
-    kind: "light",
-    w: 446,
-    h: 1137,
-    price: 3400,
-    forSale: true,
-    heightIn: 60,
-    widthIn: 24,
-    medium: LIGHT_MEDIUM,
-    description: "Ribbons of neon pink and dusty blue move through a tall panel, lit from behind.",
-  },
-  {
-    slug: "glow-iii",
-    title: "Glow III",
-    kind: "light",
-    w: 322,
-    h: 753,
-    price: 4500,
-    forSale: true,
-    heightIn: 48,
-    widthIn: 20,
-    medium: LIGHT_MEDIUM,
-    description: "A tall panel that burns from a golden core to magenta and violet at its edges, lit from behind.",
-  },
 ];
 
 export function getWork(slug: string): Work | undefined {
@@ -158,12 +161,20 @@ export type PlacedWork = Work & {
 export type Layout = {
   placed: PlacedWork[];
   total: number;
+  gap: number;
+  /** Distance after which the whole row repeats, including the seam gap. */
+  period: number;
   minX: number;
   maxX: number;
-  /** Point halfway between the last painting and the first light work. */
-  door: number;
-  firstLight: number;
-  firstLightX: number;
+  /** First painting (Orbit), where the room lights come up. */
+  firstPainting: number;
+  firstPaintingX: number;
+  /** Centre of the glow trio, where the wall opens. */
+  glowX: number;
+  /** Midpoint between the last glow and the first painting. */
+  dawn: number;
+  /** Midpoint between the last painting and the next copy's first glow (the loop seam). */
+  dusk: number;
 };
 
 const PANEL_HEIGHT = 2.1;
@@ -186,18 +197,52 @@ export function buildLayout(gap = GAP): Layout {
   const shift = total / 2;
   for (const piece of placed) piece.x -= shift;
 
-  const firstLight = placed.findIndex((p) => p.kind === "light");
-  const door = (placed[firstLight - 1].x + placed[firstLight].x) / 2;
+  const minX = placed[0].x;
+  const maxX = placed[placed.length - 1].x;
+  const period = total + gap;
+
+  const firstPainting = placed.findIndex((p) => p.kind === "painting");
+  const lastGlow = placed[firstPainting - 1];
+  const glowX = (placed[0].x - placed[0].width / 2 + lastGlow.x + lastGlow.width / 2) / 2;
+  const dawn = (lastGlow.x + placed[firstPainting].x) / 2;
+  // The seam: the midpoint between the last painting and the next copy of Glow I.
+  const dusk = (maxX + (minX + period)) / 2;
 
   return {
     placed,
     total,
-    minX: placed[0].x,
-    maxX: placed[placed.length - 1].x,
-    door,
-    firstLight,
-    firstLightX: placed[firstLight].x,
+    gap,
+    period,
+    minX,
+    maxX,
+    firstPainting,
+    firstPaintingX: placed[firstPainting].x,
+    glowX,
+    dawn,
+    dusk,
   };
+}
+
+/** Fold an unbounded wall position back into one copy of the row. */
+export function wrapX(x: number, layout: Pick<Layout, "minX" | "period">): number {
+  const d = (x - layout.minX) % layout.period;
+  return layout.minX + (d < 0 ? d + layout.period : d);
+}
+
+/** How far around the loop a position is, measured from the opening (Glow I). */
+export function loopPhase(x: number, layout: Pick<Layout, "minX" | "period">): number {
+  return wrapX(x, layout) - layout.minX;
+}
+
+/** Shortest signed distance from `from` to `to`, following the loop. */
+export function loopDelta(
+  from: number,
+  to: number,
+  layout: Pick<Layout, "minX" | "period">,
+): number {
+  const d = (to - from) % layout.period;
+  const wrapped = d < 0 ? d + layout.period : d;
+  return wrapped > layout.period / 2 ? wrapped - layout.period : wrapped;
 }
 
 /** Point on the wall the camera is walking to. */

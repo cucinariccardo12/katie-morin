@@ -5,24 +5,27 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { getMode, setMode, useMode, type Mode } from "@/lib/mode";
+import { setMode, useMode } from "@/lib/mode";
 import {
   buildLayout,
   dimensionsLabel,
+  loopDelta,
+  loopPhase,
   MOBILE_GAP,
   priceLabel,
+  wrapX,
   type Layout,
   type Pos,
 } from "@/lib/works";
 import Scene from "./Scene";
 
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-
 function nearestIndex(layout: Layout, x: number) {
-  return layout.placed.reduce(
-    (best, piece, i) => (Math.abs(piece.x - x) < Math.abs(layout.placed[best].x - x) ? i : best),
-    0,
-  );
+  const xw = wrapX(x, layout);
+  return layout.placed.reduce((best, piece, i) => {
+    const d = Math.abs(loopDelta(xw, piece.x, layout));
+    const bestD = Math.abs(loopDelta(xw, layout.placed[best].x, layout));
+    return d < bestD ? i : best;
+  }, 0);
 }
 
 export default function GalleryClient() {
@@ -34,8 +37,8 @@ export default function GalleryClient() {
       typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
     return buildLayout(narrow ? MOBILE_GAP : undefined);
   }, []);
-  const startMode = useRef<Mode>(getMode());
-  const startX = startMode.current === "dark" ? layout.firstLightX : layout.minX;
+  // The wall opens on the glowing trio, in the dark.
+  const startX = layout.glowX;
   const firstMode = useRef(true);
 
   const pos = useRef<Pos>({ x: startX, target: startX, auto: false, gliding: false, suppressUntil: 0 });
@@ -50,21 +53,29 @@ export default function GalleryClient() {
     for (const piece of layout.placed) router.prefetch(`/works/${piece.slug}`);
   }, [layout, router]);
 
+  // Make sure the opening glow stage is dark, even if the last visit ended with the lights on.
+  // Do not persist it: the first walk through the wall sets the visitor's actual preference.
+  useEffect(() => {
+    setMode("dark", false);
+  }, []);
+
   // A manual light change walks to the start of that half of the wall. If the wall itself flipped
-  // the lights while walking through the doorway, leave the camera where it is.
+  // the lights while walking through a doorway, leave the camera where it is.
   useEffect(() => {
     const p = pos.current;
     if (p.auto) {
       p.auto = false;
       return;
     }
-    p.target = mode === "dark" ? layout.firstLightX : layout.minX;
+    const goal = mode === "dark" ? layout.glowX : layout.firstPaintingX;
+    p.target += loopDelta(wrapX(p.target, layout), goal, layout);
     p.gliding = true;
     if (firstMode.current) firstMode.current = false;
     else setInteracted(true);
   }, [mode, layout]);
 
-  // Scroll, drag and keyboard input move the camera target.
+  // Scroll, drag and keyboard input move the camera target. The target itself is unbounded:
+  // the wall repeats, so walking off one end simply arrives back at the other.
   useEffect(() => {
     const p = pos.current;
 
@@ -72,7 +83,7 @@ export default function GalleryClient() {
       if (document.querySelector("[data-modal-open]")) return;
       e.preventDefault();
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      p.target = clamp(p.target + d * 0.003, layout.minX, layout.maxX);
+      p.target += d * 0.003;
       setInteracted(true);
     };
 
@@ -94,7 +105,7 @@ export default function GalleryClient() {
         p.suppressUntil = performance.now() + 250;
         // Touch drags need to cover more wall: there is no scrollbar and each swipe is short.
         const sensitivity = e.pointerType === "touch" ? 0.022 : 0.006;
-        p.target = clamp(drag.startTarget - dx * sensitivity, layout.minX, layout.maxX);
+        p.target = drag.startTarget - dx * sensitivity;
         setInteracted(true);
       }
     };
@@ -110,15 +121,16 @@ export default function GalleryClient() {
       const target = e.target as HTMLElement | null;
       if (target?.closest("input, textarea, [contenteditable]")) return;
 
-      const i = nearestIndex(layout, p.target);
-      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-        p.target = layout.placed[Math.min(layout.placed.length - 1, i + 1)].x;
-      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-        p.target = layout.placed[Math.max(0, i - 1)].x;
-      } else {
-        return;
-      }
+      const n = layout.placed.length;
+      const xw = wrapX(p.target, layout);
+      const i = nearestIndex(layout, xw);
+      let next: number;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (i + 1) % n;
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (i - 1 + n) % n;
+      else return;
+
       e.preventDefault();
+      p.target += loopDelta(xw, layout.placed[next].x, layout);
       setInteracted(true);
     };
 
@@ -136,23 +148,30 @@ export default function GalleryClient() {
     };
   }, [layout]);
 
-  // Keep the overlay and the lights in sync with the camera, and flip the lights at the doorway.
+  // Keep the overlay and the lights in sync with the camera, and flip the lights when the walk
+  // crosses between the glow works and the paintings.
   useEffect(() => {
     const p = pos.current;
     const intro = document.querySelector<HTMLElement>(".gallery-intro");
+    const dawnPhase = layout.dawn - layout.minX;
+    const duskPhase = layout.dusk - layout.minX;
+    const openingPhase = layout.glowX - layout.minX;
     let raf = 0;
     let lastIndex = -1;
     let introHidden = false;
 
     const tick = () => {
-      const t = layout.maxX > layout.minX ? (p.x - layout.minX) / (layout.maxX - layout.minX) : 1;
+      const phase = loopPhase(p.x, layout);
+      const t = Math.min(1, phase / layout.period);
       if (progressRef.current) {
-        progressRef.current.style.transform = `scaleX(${Math.max(0.01, Math.min(1, t)).toFixed(4)})`;
+        progressRef.current.style.transform = `scaleX(${Math.max(0.01, t).toFixed(4)})`;
       }
 
       // The intro is a first-page note. Once the visitor starts walking, fade it away so it
-      // never sits on top of a painting, then bring it back at the first work.
-      const hidden = interacted && (introHidden ? p.x > layout.minX + 0.2 : p.x > layout.minX + 0.35);
+      // never sits on top of a work, then bring it back when the loop returns to the opening.
+      const fromOpening = Math.abs(phase - openingPhase);
+      const openingDistance = Math.min(fromOpening, layout.period - fromOpening);
+      const hidden = interacted && openingDistance > 1.5;
       if (intro && hidden !== introHidden) {
         introHidden = hidden;
         intro.classList.toggle("is-dismissed", hidden);
@@ -164,14 +183,14 @@ export default function GalleryClient() {
         setActive(index);
       }
 
-      // Walking past the last painting turns the room's lights off; walking back turns them on.
-      // A switch-driven walk is exempt, so turning the lights on in the dark half doesn't flip back.
+      // The glow works live between dusk and dawn; the paintings fill the rest of the loop.
+      const inGlow = phase < dawnPhase || phase >= duskPhase;
       if (p.gliding && Math.abs(p.x - p.target) < 0.05) p.gliding = false;
       if (!p.auto && !p.gliding) {
-        if (!darkRef.current && p.x > layout.door + 0.35) {
+        if (!darkRef.current && inGlow) {
           p.auto = true;
           setMode("dark");
-        } else if (darkRef.current && p.x < layout.door - 0.35) {
+        } else if (darkRef.current && !inGlow) {
           p.auto = true;
           setMode("light");
         }

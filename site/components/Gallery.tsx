@@ -19,7 +19,7 @@ export default function Gallery() {
       aria-label="The gallery wall. Scroll, drag or use the arrow keys to walk along it."
       className="relative h-dvh w-full overflow-hidden"
     >
-      {/* The intro sits in the empty wall above and to the left of the first painting. */}
+      {/* The intro sits in the empty wall above and to the left of the opening glow works. */}
       <div className="gallery-intro pointer-events-none absolute left-[var(--page-x)] top-[clamp(66px,7vh,88px)] z-20">
         <h1 className="max-w-[15ch] font-serif text-[clamp(30px,5vw,56px)] leading-[0.95] tracking-tight">
           Paintings in color <em className="text-[var(--accent)]">and light.</em>
