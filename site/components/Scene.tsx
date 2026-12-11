@@ -33,9 +33,6 @@ const WALL_DARK = new THREE.Color("#0b0709");
 const PAINTING_LIGHT = new THREE.Color(1, 1, 1);
 const PAINTING_DARK = new THREE.Color(0.08, 0.07, 0.08);
 
-const FRAME_LIGHT = new THREE.Color("#38232a");
-const FRAME_DARK = new THREE.Color("#0b0809");
-
 const LIGHT_ON = new THREE.Color(1.25, 1.18, 1.2);
 const LIGHT_OFF = new THREE.Color(0.6, 0.58, 0.6);
 /** An unlit glow panel at the start of the ignition sequence. */
@@ -79,33 +76,6 @@ function igniteGlow(elapsed: number, index: number) {
   return p * p * (3 - 2 * p);
 }
 
-/**
- * A soft glow that sits under each work like a reverse drop shadow: light instead of darkness.
- * The texture is brightest at the top centre so it reads as light spilling down from the frame.
- */
-let BOTTOM_GLOW: THREE.Texture | null = null;
-function bottomGlowTexture() {
-  if (!BOTTOM_GLOW && typeof document !== "undefined") {
-    const size = 256;
-    const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-      ctx.fillStyle = "#000";
-      ctx.fillRect(0, 0, size, size);
-      const gradient = ctx.createRadialGradient(size / 2, 0, 4, size / 2, 0, size);
-      gradient.addColorStop(0, "rgba(255,255,255,0.9)");
-      gradient.addColorStop(0.4, "rgba(255,255,255,0.4)");
-      gradient.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, size, size);
-      BOTTOM_GLOW = new THREE.CanvasTexture(canvas);
-    }
-  }
-  return BOTTOM_GLOW;
-}
-
 export default function Scene({ layout, pos, dark, onSelect }: SceneProps) {
   const seqStart = useRef(performance.now());
   const wasGlow = useRef(false);
@@ -138,7 +108,6 @@ export default function Scene({ layout, pos, dark, onSelect }: SceneProps) {
   return (
     <>
       <Lights dark={dark} />
-      <BottomLight x={layout.glowX} dark={dark} seqStart={seqStart} />
       <Wall dark={dark} />
       {COPIES.map((copy) =>
         layout.placed.map((piece) => {
@@ -193,48 +162,6 @@ function Lights({ dark }: { dark: boolean }) {
   );
 }
 
-/**
- * A soft uplight beneath the glow trio. It catches the frames from below as they flash, so the
- * dark borders and background read with some depth instead of looking flat.
- */
-function BottomLight({
-  x,
-  dark,
-  seqStart,
-}: {
-  x: number;
-  dark: boolean;
-  seqStart: { current: number };
-}) {
-  const light = useRef<THREE.PointLight>(null);
-
-  useFrame((_, dt) => {
-    const k = 1 - Math.pow(0.002, dt);
-    const elapsed = (performance.now() - seqStart.current) / 1000;
-    let settled = 0;
-    let flash = 0;
-    for (let i = 0; i < 3; i++) {
-      const level = ignite(elapsed, i);
-      settled = Math.max(settled, Math.min(1, level));
-      flash = Math.max(flash, Math.max(0, level - 1));
-    }
-    // A low base once the works are on, brightening with each flash.
-    const target = dark ? settled * 0.6 + flash * 1.5 : 0;
-    if (light.current) light.current.intensity += (target - light.current.intensity) * k;
-  });
-
-  return (
-    <pointLight
-      ref={light}
-      position={[x, -1.9, 1.4]}
-      color="#ffd8c8"
-      intensity={0}
-      distance={8}
-      decay={2}
-    />
-  );
-}
-
 function Wall({ dark }: { dark: boolean }) {
   const material = useRef<THREE.MeshBasicMaterial>(null);
   const initialDark = useRef(dark);
@@ -262,6 +189,38 @@ type PanelProps = {
   onSelect: (slug: string) => void;
 };
 
+/**
+ * A shallow box whose side faces sample the edge lines of the artwork, so the image appears to
+ * wrap around the canvas instead of sitting inside a dark frame. The sides are tinted slightly
+ * darker toward the wall, which is what gives the work its depth as the camera moves off-centre.
+ */
+function canvasGeometry(width: number, height: number, depth = 0.09) {
+  const geometry = new THREE.BoxGeometry(width, height, depth);
+  const uv = geometry.attributes.uv as THREE.BufferAttribute;
+  // BoxGeometry face order: +x, -x, +y, -y, +z, -z, with four vertices each.
+  for (let i = 0; i < 4; i++) {
+    uv.setX(i, 1); // right side keeps the right edge colours
+    uv.setX(4 + i, 0); // left side keeps the left edge colours
+    uv.setY(8 + i, 1); // top side keeps the top edge colours
+    uv.setY(12 + i, 0); // bottom side keeps the bottom edge colours
+  }
+  uv.needsUpdate = true;
+
+  // Vertex colours shade the wrapped sides: full strength at the front edge, dimmer at the wall.
+  const position = geometry.attributes.position as THREE.BufferAttribute;
+  const colors = new Float32Array(position.count * 3);
+  const half = depth / 2;
+  for (let i = 0; i < position.count; i++) {
+    const front = (position.getZ(i) + half) / depth; // 1 at the front face, 0 at the back
+    const shade = 0.58 + 0.42 * front;
+    colors[i * 3] = shade;
+    colors[i * 3 + 1] = shade;
+    colors[i * 3 + 2] = shade;
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  return geometry;
+}
+
 type PaintingProps = PanelProps & {
   /** Set on the last work only; fades it out where the loop folds into the glow room. */
   seamFade?: { current: number };
@@ -269,10 +228,9 @@ type PaintingProps = PanelProps & {
 
 function PaintingPanel({ piece, x, dark, seamFade, onSelect }: PaintingProps) {
   const map = useTexture(`/works/${piece.slug}-art.jpg`);
+  const geometry = useMemo(() => canvasGeometry(piece.width, piece.height), [piece.width, piece.height]);
   const group = useRef<THREE.Group>(null);
   const material = useRef<THREE.MeshBasicMaterial>(null);
-  const frame = useRef<THREE.MeshStandardMaterial>(null);
-  const rabbet = useRef<THREE.MeshStandardMaterial>(null);
 
   useLayoutEffect(() => {
     map.colorSpace = THREE.SRGBColorSpace;
@@ -283,17 +241,15 @@ function PaintingPanel({ piece, x, dark, seamFade, onSelect }: PaintingProps) {
   useFrame((_, dt) => {
     const k = 1 - Math.pow(0.001, dt);
     if (material.current) material.current.color.lerp(dark ? PAINTING_DARK : PAINTING_LIGHT, k);
-    if (frame.current) frame.current.color.lerp(dark ? FRAME_DARK : FRAME_LIGHT, k);
 
     // Fade the last painting away as the camera passes into the glow end of the loop, so the
     // opening only shows the glows (and walking left brings Pools back).
     if (seamFade) {
       const seam = seamFade.current;
       if (group.current) group.current.visible = seam > 0.01;
-      for (const m of [material.current, frame.current, rabbet.current]) {
-        if (!m) continue;
-        m.transparent = seam < 0.999;
-        m.opacity = seam;
+      if (material.current) {
+        material.current.transparent = seam < 0.999;
+        material.current.opacity = seam;
       }
     }
   });
@@ -323,18 +279,8 @@ function PaintingPanel({ piece, x, dark, seamFade, onSelect }: PaintingProps) {
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}
     >
-      <mesh position={[0, 0, -0.045]}>
-        <boxGeometry args={[piece.width + 0.07, piece.height + 0.07, 0.1]} />
-        <meshStandardMaterial ref={frame} color="#38232a" roughness={0.82} metalness={0.04} />
-      </mesh>
-      {/* A dark rabbet line where the canvas meets the frame, so it reads as a real frame. */}
-      <mesh position={[0, 0, 0.008]}>
-        <boxGeometry args={[piece.width + 0.02, piece.height + 0.02, 0.012]} />
-        <meshStandardMaterial ref={rabbet} color="#1c1114" roughness={0.95} metalness={0} />
-      </mesh>
-      <mesh position={[0, 0, 0.016]}>
-        <planeGeometry args={[piece.width, piece.height]} />
-        <meshBasicMaterial ref={material} map={map} toneMapped={false} />
+      <mesh geometry={geometry}>
+        <meshBasicMaterial ref={material} map={map} toneMapped={false} vertexColors />
       </mesh>
     </group>
   );
@@ -348,14 +294,11 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
   const map = useTexture(`/works/${piece.slug}-art.jpg`);
   const haloMap = useTexture(`/works/${piece.slug}-halo.webp`);
   const washMap = useTexture(`/works/${piece.slug}-wash.webp`);
-  const bottomMap = useMemo(bottomGlowTexture, []);
+  const geometry = useMemo(() => canvasGeometry(piece.width, piece.height), [piece.width, piece.height]);
 
   const panel = useRef<THREE.MeshBasicMaterial>(null);
-  const frame = useRef<THREE.MeshStandardMaterial>(null);
   const halo = useRef<THREE.MeshBasicMaterial>(null);
   const wash = useRef<THREE.MeshBasicMaterial>(null);
-  const bottom = useRef<THREE.MeshBasicMaterial>(null);
-  const light = useRef<THREE.PointLight>(null);
 
   useLayoutEffect(() => {
     for (const texture of [map, haloMap, washMap]) {
@@ -371,8 +314,6 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
     panel.current?.color.copy(LIGHT_DARK);
     if (halo.current) halo.current.opacity = 0;
     if (wash.current) wash.current.opacity = 0;
-    if (bottom.current) bottom.current.opacity = 0;
-    if (light.current) light.current.intensity = 0;
   }, [dark]);
 
   useFrame((_, dt) => {
@@ -390,14 +331,8 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
         panel.current.color.lerp(LIGHT_OFF, k);
       }
     }
-    if (frame.current) frame.current.color.lerp(dark ? FRAME_DARK : FRAME_LIGHT, k);
     if (halo.current) halo.current.opacity += ((dark ? 0.81 : 0) * aura - halo.current.opacity) * k;
     if (wash.current) wash.current.opacity += ((dark ? 0.5 : 0) * aura - wash.current.opacity) * k;
-    if (bottom.current) {
-      const under = dark ? Math.min(1.1, lit) * 0.22 + aura * 0.24 : 0;
-      bottom.current.opacity += (under - bottom.current.opacity) * k;
-    }
-    if (light.current) light.current.intensity += (2.2 * aura - light.current.intensity) * k;
   });
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
@@ -434,20 +369,6 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
           toneMapped={false}
         />
       </mesh>
-      {/* A soft pool of light beneath the work — a glow instead of a drop shadow. */}
-      <mesh position={[0, -piece.height * 0.85, -0.28]}>
-        <planeGeometry args={[piece.width * 2.4, piece.height * 0.7]} />
-        <meshBasicMaterial
-          ref={bottom}
-          map={bottomMap}
-          color="#ffd8c8"
-          transparent
-          opacity={0}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </mesh>
       <mesh position={[0, 0, -0.22]}>
         <planeGeometry args={[piece.width * 1.95, piece.height * 1.75]} />
         <meshBasicMaterial
@@ -460,15 +381,9 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
           toneMapped={false}
         />
       </mesh>
-      <mesh position={[0, 0, -0.045]}>
-        <boxGeometry args={[piece.width + 0.05, piece.height + 0.05, 0.07]} />
-        <meshStandardMaterial ref={frame} color="#1a1015" roughness={0.6} />
+      <mesh geometry={geometry}>
+        <meshBasicMaterial ref={panel} map={map} toneMapped={false} vertexColors />
       </mesh>
-      <mesh position={[0, 0, 0.01]}>
-        <planeGeometry args={[piece.width, piece.height]} />
-        <meshBasicMaterial ref={panel} map={map} toneMapped={false} />
-      </mesh>
-      <pointLight ref={light} position={[0, 0, 1]} intensity={0} distance={4.5} decay={2} color="#ffd9e2" />
     </group>
   );
 }
