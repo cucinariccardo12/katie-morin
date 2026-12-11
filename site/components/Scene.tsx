@@ -47,20 +47,21 @@ const TMP = new THREE.Color();
 const COPIES = [-1, 0, 1];
 
 /**
- * Each glow catches as if it has just been given power: two short flashes, a beat of darkness,
- * then it settles to full brightness. The glows light up one after another along the wall.
+ * Two quick passes over the glow works:
+ *   1. Glow I flashes, then Glow II, then Glow III;
+ *   2. the wall goes back and brings each one up properly, I then II then III.
  */
 function ignite(elapsed: number, index: number) {
-  const t = elapsed - (0.35 + index * 0.75);
-  if (t <= 0) return 0;
-  const flash = (delay: number, duration: number, peak: number) => {
-    const p = (t - delay) / duration;
-    return p > 0 && p < 1 ? Math.sin(p * Math.PI) * peak : 0;
-  };
-  const first = flash(0, 0.18, 1.5);
-  const second = flash(0.32, 0.18, 1.3);
-  const settle = t < 0.66 ? 0 : Math.min(1, (t - 0.66) / 0.45);
-  return Math.max(first, second, settle);
+  // First pass: one short flash per glow, moving right.
+  const flashT = (elapsed - (0.3 + index * 0.2)) / 0.12;
+  const flash = flashT > 0 && flashT < 1 ? Math.sin(flashT * Math.PI) * 1.45 : 0;
+
+  // Second pass: come back and let each glow settle on, also moving right.
+  const onStart = 0.95 + index * 0.3;
+  const on = elapsed <= onStart ? 0 : Math.min(1, (elapsed - onStart) / 0.35);
+  const bloom = on > 0 && on < 1 ? Math.sin(on * Math.PI) * 0.18 : 0;
+
+  return Math.max(flash, on + bloom);
 }
 
 export default function Scene({ layout, pos, dark, onSelect }: SceneProps) {
@@ -287,8 +288,8 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
   }, [dark]);
 
   useFrame((_, dt) => {
-    // Crisp enough for the two flashes to read, still smooth on the settle.
-    const k = 1 - Math.pow(0.000002, dt);
+    // Snappy enough for the quick flashes to read, still smooth on the settle.
+    const k = 1 - Math.pow(0.00000001, dt);
     const elapsed = (performance.now() - seqStart.current) / 1000;
     const glow = dark ? ignite(elapsed, piece.index) : 0;
 
