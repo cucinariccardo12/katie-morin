@@ -71,6 +71,20 @@ body {
   .gallery-intro {
     left: calc(var(--page-x) + clamp(12px, 1.5vw, 24px));
   }
+
+  /* Stack the call-to-action and the footer hint so they wrap onto their own lines. */
+  .intro-commission {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .intro-contact-dot {
+    display: none;
+  }
+
+  .intro-contact-hint {
+    display: block;
+  }
 }
 
 /* Faded out once the visitor walks the wall, so it never covers a painting. */

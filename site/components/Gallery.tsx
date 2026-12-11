@@ -50,8 +50,8 @@ export default function Gallery() {
           >
             {site.email}
           </a>
-          <span className="mx-2 text-[var(--line)]">·</span>
-          <span>click a work to inquire</span>
+          <span className="intro-contact-dot mx-2 text-[var(--line)]">·</span>
+          <span className="intro-contact-hint">click a work to inquire</span>
         </p>
       </div>
 
