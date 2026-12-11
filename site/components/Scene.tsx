@@ -294,6 +294,25 @@ type LightProps = PanelProps & {
 
 const WORLD = new THREE.Vector3();
 
+/**
+ * How full the halo's oval is toward its corners: 2 keeps the oval baked into the halo image,
+ * a little above that plumps it out along the diagonals while leaving its top, bottom and sides
+ * alone. Keep it gentle: around 4 the oval turns boxy and grows feet at the corners.
+ */
+const HALO_SQUARENESS = 2.5;
+
+/** Sample the halo image closer to its centre along the diagonals, so the oval fills its corners. */
+const squareHalo = (shader: THREE.WebGLProgramParametersWithUniforms) => {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <map_fragment>",
+    `vec2 haloP = vMapUv * 2.0 - 1.0;
+    float haloRound = length( haloP );
+    float haloSquare = pow( pow( abs( haloP.x ), ${HALO_SQUARENESS.toFixed(1)} ) + pow( abs( haloP.y ), ${HALO_SQUARENESS.toFixed(1)} ), ${(1 / HALO_SQUARENESS).toFixed(4)} );
+    vec2 haloUv = haloRound > 1e-4 ? haloP * ( haloSquare / haloRound ) : haloP;
+    diffuseColor *= texture2D( map, haloUv * 0.5 + 0.5 );`,
+  );
+};
+
 export function LightPanel({ piece, x, dark, seqStart, glowAt, onSelect }: LightProps) {
   const map = useTexture(`/works/${piece.slug}-art.jpg`);
   const haloMap = useTexture(`/works/${piece.slug}-halo.webp`);
@@ -395,6 +414,8 @@ export function LightPanel({ piece, x, dark, seqStart, glowAt, onSelect }: Light
         <meshBasicMaterial
           ref={halo}
           map={haloMap}
+          onBeforeCompile={squareHalo}
+          customProgramCacheKey={() => "square-halo"}
           transparent
           opacity={0}
           blending={THREE.AdditiveBlending}

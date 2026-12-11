@@ -2,13 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { site } from "@/lib/site";
-import { priceLabel, type Work } from "@/lib/works";
+import { priceLabel, SHOW_PRICES, type Work } from "@/lib/works";
 
 type Status = "idle" | "sending" | "success" | "error";
 
 const fallbackMessage = (work: Work) =>
   work.forSale
-    ? `I'm interested in "${work.title}"${work.price ? ` (${priceLabel(work)})` : ""}. Could you tell me more?`
+    ? `I'm interested in "${work.title}"${SHOW_PRICES && work.price ? ` (${priceLabel(work)})` : ""}. Could you tell me more?`
     : `I'd love to know more about "${work.title}".`;
 
 export default function InquiryForm({ work }: { work: Work }) {

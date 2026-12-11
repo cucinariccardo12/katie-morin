@@ -140,9 +140,12 @@ export function getWork(slug: string): Work | undefined {
   return works.find((work) => work.slug === slug);
 }
 
+/** Prices are hidden for now: every work for sale reads "Inquire". Set to true to show them. */
+export const SHOW_PRICES = false;
+
 export function priceLabel(work: Pick<Work, "price" | "forSale">): string {
   if (!work.forSale) return "Not for sale";
-  return work.price ? `$${work.price.toLocaleString("en-US")}` : "Enquire";
+  return SHOW_PRICES && work.price ? `$${work.price.toLocaleString("en-US")}` : "Inquire";
 }
 
 /** Size in inches, height × width. */
