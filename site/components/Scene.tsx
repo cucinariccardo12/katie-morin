@@ -48,7 +48,7 @@ const COPIES = [-1, 0, 1];
 
 /**
  * The glow works come on in order: each one flickers twice in quick succession and then stays
- * on, warming up to full brightness. By the time the last one has flashed, all three are glowing.
+ * on. There is no halo yet — the panels just settle to full brightness.
  */
 function ignite(elapsed: number, index: number) {
   const flash = (delay: number, duration: number, peak: number) => {
@@ -61,12 +61,22 @@ function ignite(elapsed: number, index: number) {
   const first = flash(flashStart, 0.16, 1.55);
   const second = flash(flashStart + 0.2, 0.16, 1.35);
 
-  // After the second flash the work never goes dark again; it settles into its glow.
+  // After the second flash the work stays on at full brightness.
   const onStart = flashStart + 0.34;
   const on = elapsed <= onStart ? 0 : Math.min(1, (elapsed - onStart) / 0.4);
-  const bloom = on > 0 && on < 1 ? Math.sin(on * Math.PI) * 0.16 : 0;
 
-  return Math.max(first, second, on + bloom);
+  return Math.max(first, second, on);
+}
+
+/**
+ * Once all three panels are lit, their halos bloom on one after another. This is the soft light
+ * around the work, not the panel itself.
+ */
+function igniteGlow(elapsed: number, index: number) {
+  const start = 2.3 + index * 0.4;
+  if (elapsed <= start) return 0;
+  const p = Math.min(1, (elapsed - start) / 0.45);
+  return p * p * (3 - 2 * p);
 }
 
 export default function Scene({ layout, pos, dark, onSelect }: SceneProps) {
@@ -296,20 +306,21 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
     // Smooth enough to read as a real bulb catching, quick enough for the double blink.
     const k = 1 - Math.pow(0.000002, dt);
     const elapsed = (performance.now() - seqStart.current) / 1000;
-    const glow = dark ? ignite(elapsed, piece.index) : 0;
+    const lit = dark ? ignite(elapsed, piece.index) : 0;
+    const aura = dark ? igniteGlow(elapsed, piece.index) : 0;
 
     if (panel.current) {
       if (dark) {
-        TMP.copy(LIGHT_DARK).lerp(LIGHT_ON, glow);
+        TMP.copy(LIGHT_DARK).lerp(LIGHT_ON, lit);
         panel.current.color.lerp(TMP, k);
       } else {
         panel.current.color.lerp(LIGHT_OFF, k);
       }
     }
     if (frame.current) frame.current.color.lerp(dark ? FRAME_DARK : FRAME_LIGHT, k);
-    if (halo.current) halo.current.opacity += ((dark ? 0.95 : 0) * glow - halo.current.opacity) * k;
-    if (wash.current) wash.current.opacity += ((dark ? 0.5 : 0) * glow - wash.current.opacity) * k;
-    if (light.current) light.current.intensity += (2.2 * glow - light.current.intensity) * k;
+    if (halo.current) halo.current.opacity += ((dark ? 0.95 : 0) * aura - halo.current.opacity) * k;
+    if (wash.current) wash.current.opacity += ((dark ? 0.5 : 0) * aura - wash.current.opacity) * k;
+    if (light.current) light.current.intensity += (2.2 * aura - light.current.intensity) * k;
   });
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
