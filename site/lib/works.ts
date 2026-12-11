@@ -40,7 +40,7 @@ export const works: Work[] = [
   },
   {
     slug: "glow-ii",
-    title: "Lava",
+    title: "Pink Matter",
     kind: "light",
     w: 446,
     h: 1137,

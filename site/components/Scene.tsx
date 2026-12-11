@@ -290,6 +290,8 @@ type LightProps = PanelProps & {
   seqStart: { current: number };
 };
 
+const WORLD = new THREE.Vector3();
+
 function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
   const map = useTexture(`/works/${piece.slug}-art.jpg`);
   const haloMap = useTexture(`/works/${piece.slug}-halo.webp`);
@@ -299,6 +301,9 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
   const panel = useRef<THREE.MeshBasicMaterial>(null);
   const halo = useRef<THREE.MeshBasicMaterial>(null);
   const wash = useRef<THREE.MeshBasicMaterial>(null);
+  const group = useRef<THREE.Group>(null);
+  const haloMesh = useRef<THREE.Mesh>(null);
+  const washMesh = useRef<THREE.Mesh>(null);
 
   useLayoutEffect(() => {
     for (const texture of [map, haloMap, washMap]) {
@@ -316,7 +321,20 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
     if (wash.current) wash.current.opacity = 0;
   }, [dark]);
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
+    // The glow layers sit behind the panel, so perspective would slide them toward the camera.
+    // Shift each one so it projects dead centre behind the panel from wherever the camera is.
+    if (group.current) {
+      group.current.getWorldPosition(WORLD);
+      const cam = state.camera.position;
+      for (const mesh of [haloMesh.current, washMesh.current]) {
+        if (!mesh) continue;
+        const depth = -mesh.position.z / cam.z;
+        mesh.position.x = (WORLD.x - cam.x) * depth;
+        mesh.position.y = (WORLD.y - cam.y) * depth;
+      }
+    }
+
     // Smooth enough to read as a real bulb catching, quick enough for the double blink.
     const k = 1 - Math.pow(0.000002, dt);
     const elapsed = (performance.now() - seqStart.current) / 1000;
@@ -352,12 +370,13 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
 
   return (
     <group
+      ref={group}
       position={[x, 0, 0]}
       onClick={onClick}
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}
     >
-      <mesh position={[0, 0, -0.55]}>
+      <mesh ref={washMesh} position={[0, 0, -0.55]}>
         <planeGeometry args={[piece.width * 3.6, piece.height * 2.45]} />
         <meshBasicMaterial
           ref={wash}
@@ -369,7 +388,7 @@ function LightPanel({ piece, x, dark, seqStart, onSelect }: LightProps) {
           toneMapped={false}
         />
       </mesh>
-      <mesh position={[0, 0, -0.22]}>
+      <mesh ref={haloMesh} position={[0, 0, -0.22]}>
         <planeGeometry args={[piece.width * 1.5, piece.height * 1.6]} />
         <meshBasicMaterial
           ref={halo}
